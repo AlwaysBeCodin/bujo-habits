@@ -38,12 +38,14 @@
       margin: 0;
       padding: 0;
       -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-    }
+      }
 
     html, body {
-      overflow-x: hidden;
-      overscroll-behavior-y: contain;
+      height: auto;
+      min-height: 100%;
+      overflow-y: auto;
+      overflow-x: clip;
+      -webkit-overflow-scrolling: touch;
     }
 
     body {
@@ -52,16 +54,13 @@
       background-image: radial-gradient(var(--dot) 1.15px, transparent 1.15px);
       background-size: 22px 22px;
       color: var(--text);
-      min-height: 100dvh;
-      display: flex;
-      justify-content: center;
+      min-height: 100%; display: block;
     }
 
     .app {
       width: 100%;
       max-width: 480px;
-      min-height: 100dvh;
-      padding: calc(14px + var(--safe-top)) 14px calc(100px + var(--safe-bottom));
+      margin: 0 auto; min-height: 100%; padding: calc(14px + var(--safe-top)) 14px calc(100px + var(--safe-bottom));
       position: relative;
     }
 
@@ -139,7 +138,7 @@
       border-radius: 24px;
       margin-bottom: 10px;
     }
-    .tab-btn {
+    .tab-btn { touch-action: manipulation;
       flex: 1;
       border: none;
       background: transparent;
@@ -211,7 +210,7 @@
       color: var(--text);
       white-space: nowrap;
     }
-    .today-pill {
+    .today-pill { touch-action: manipulation;
       display: inline-flex;
       align-items: center;
       gap: 5px;
@@ -322,7 +321,7 @@
     .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 5px; }
     .weekdays span { text-align: center; font-size: 10px; font-weight: 600; color: var(--dim); }
     .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: clamp(3px, 1.1vw, 5px); }
-    .day-cell {
+    .day-cell { touch-action: manipulation;
       aspect-ratio: 1;
       min-height: 36px;
       display: flex;
