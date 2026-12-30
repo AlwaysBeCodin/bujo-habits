@@ -179,8 +179,13 @@
     return res.json();
   }
 
+  function hasActiveToken() {
+    return !!(accessToken && Date.now() < tokenExpiresAt - 60000);
+  }
+
   window.BuJoCloud = {
     hasClientId,
+    hasActiveToken,
     ensureToken,
     syncHealthForDate,
     backupToDrive,

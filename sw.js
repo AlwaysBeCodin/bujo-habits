@@ -1,5 +1,5 @@
-const CACHE = "bujo-habits-v8";
-const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg", "./config.js", "./google-sync.js"];
+const CACHE = "bujo-habits-v9";
+const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./config.js", "./google-sync.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)));

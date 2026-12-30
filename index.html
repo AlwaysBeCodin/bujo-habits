@@ -10,6 +10,8 @@
   <title>BuJo Habits — Dark Mildliner Tracker</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="./config.js"></script>
   <script src="./google-sync.js"></script>
@@ -1053,8 +1055,24 @@
       syncingHabitId: null
     };
 
-    function saveData() {
+    let __autoBackupTimer = null;
+    function scheduleAutoDriveBackup() {
+      if (!window.BuJoCloud || !window.BuJoCloud.hasActiveToken || !window.BuJoCloud.hasActiveToken()) return;
+      clearTimeout(__autoBackupTimer);
+      __autoBackupTimer = setTimeout(async () => {
+        if (!window.BuJoCloud || !window.BuJoCloud.hasActiveToken()) return;
+        try {
+          await window.BuJoCloud.backupToDrive(data);
+          showToast("Auto-backed up to Drive");
+        } catch (err) {
+          console.warn("Auto Drive backup failed:", err);
+        }
+      }, 4000);
+    }
+
+    function saveData(skipAutoBackup = false) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      if (!skipAutoBackup) scheduleAutoDriveBackup();
     }
 
     function haptic(pattern = 15) {
@@ -2102,7 +2120,7 @@ document.getElementById("dailyNoteInput")?.addEventListener("input", (e) => {
         const restored = await window.BuJoCloud.restoreFromDrive();
         if (restored && Array.isArray(restored.habits)) {
           data = restored;
-          saveData();
+          saveData(true);
           render();
           openBackupModal();
           haptic(15);
@@ -2113,6 +2131,55 @@ document.getElementById("dailyNoteInput")?.addEventListener("input", (e) => {
       } catch (err) {
         showToast(`Restore failed: ${err.message}`);
       }
+    });
+
+    // Quiet auto-sync Google Health on app open / return to foreground (only when token is active)
+    let __lastAutoHealthSyncMs = 0;
+    const AUTO_HEALTH_THROTTLE_MS = 10 * 60 * 1000;
+
+    async function maybeAutoSyncHealth() {
+      if (!window.BuJoCloud || !window.BuJoCloud.hasActiveToken || !window.BuJoCloud.hasActiveToken()) return;
+      if (ui.syncingHabitId) return;
+      const nowMs = Date.now();
+      if (nowMs - __lastAutoHealthSyncMs < AUTO_HEALTH_THROTTLE_MS) return;
+      const linkedHabits = (data.habits || []).filter((h) => !h.archived && h.healthLinked && h.type === "DETAILED");
+      if (!linkedHabits.length) return;
+
+      __lastAutoHealthSyncMs = nowMs;
+      const d = new Date();
+      const todayDk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      try {
+        const pulled = await window.BuJoCloud.syncHealthForDate(todayDk);
+        if (!pulled || !pulled.length) return;
+        let totalAdded = 0;
+        linkedHabits.forEach((habit) => {
+          data.logs[habit.id] = data.logs[habit.id] || {};
+          data.logs[habit.id][todayDk] = data.logs[habit.id][todayDk] || [];
+          const existingIds = new Set(data.logs[habit.id][todayDk].map((l) => l.externalId).filter(Boolean));
+          pulled.forEach((item) => {
+            if (!existingIds.has(item.externalId)) {
+              data.logs[habit.id][todayDk].push({ ...item });
+              totalAdded++;
+            }
+          });
+          data.entries[habit.id] = data.entries[habit.id] || {};
+          data.entries[habit.id][todayDk] = "DONE";
+        });
+        if (totalAdded > 0) {
+          saveData();
+          render();
+          showToast(`Auto-synced ${totalAdded} Health entr${totalAdded === 1 ? "y" : "ies"}`);
+        }
+      } catch (err) {
+        console.warn("Auto Health sync failed:", err);
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") maybeAutoSyncHealth();
+    });
+    window.addEventListener("load", () => {
+      setTimeout(maybeAutoSyncHealth, 1200);
     });
   </script>
 </body>
