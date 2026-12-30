@@ -1,5 +1,5 @@
-const CACHE = "bujo-habits-v2";
-const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg", "./config.js"];
+const CACHE = "bujo-habits-v7";
+const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg", "./config.js", "./google-sync.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)));
@@ -16,12 +16,19 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  // Always let Google API / OAuth traffic go straight to the network
   const url = event.request.url;
-  if (url.includes("googleapis.com") || url.includes("accounts.google.com")) {
-    return;
-  }
+  if (url.includes("googleapis.com") || url.includes("accounts.google.com")) return;
+
+  // Network-first so phones always get the latest deployed version immediately
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.status === 200 && event.request.method === "GET") {
+          const clone = res.clone();
+          caches.open(CACHE).then((c) => c.put(event.request, clone));
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

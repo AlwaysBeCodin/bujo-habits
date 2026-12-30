@@ -2,7 +2,7 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#18181B" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -43,25 +43,41 @@
     html, body {
       height: auto;
       min-height: 100%;
-      overflow-y: auto;
-      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
       -webkit-overflow-scrolling: touch;
     }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      display: block;
+    }
+
+    /* Fixed GPU-composited dot-grid paper layer: zero repaint cost during scroll */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
       background-color: var(--bg);
       background-image: radial-gradient(var(--dot) 1.15px, transparent 1.15px);
       background-size: 22px 22px;
-      color: var(--text);
-      min-height: 100%; display: block;
+      transform: translateZ(0);
     }
 
     .app {
+      overflow-x: clip;
+      touch-action: pan-y;
       width: 100%;
       max-width: 480px;
-      margin: 0 auto; min-height: 100%; padding: calc(14px + var(--safe-top)) 14px calc(100px + var(--safe-bottom));
+      margin: 0 auto;
+      min-height: 100%;
+      padding: calc(10px + var(--safe-top)) 14px calc(100px + var(--safe-bottom));
       position: relative;
+      z-index: 1;
     }
 
     /* Confetti overlay */
@@ -72,7 +88,7 @@
       z-index: 120;
       overflow: hidden;
     }
-    .sparkle-piece {
+    .sparkle-piece { pointer-events: none;
       position: absolute;
       font-size: 16px;
       animation: sparkleFall 1.15s cubic-bezier(0.22, 0.85, 0.32, 1) forwards;
@@ -93,6 +109,16 @@
     .spinning { display: inline-block; animation: spin 0.75s linear infinite; }
     @keyframes starGlow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
 
+    /* Sticky App Bar */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      background: rgba(24, 24, 27, 0.96);
+      margin: 0 -14px 10px;
+      padding: calc(8px + var(--safe-top)) 14px 8px;
+      border-bottom: 1px solid rgba(52, 52, 59, 0.55);
+    }
     /* Header */
     .header {
       display: flex;
@@ -136,9 +162,9 @@
       border: 1px solid var(--border);
       padding: 4px;
       border-radius: 24px;
-      margin-bottom: 10px;
+      margin-bottom: 0;
     }
-    .tab-btn { touch-action: manipulation;
+    .tab-btn { touch-action: pan-y;
       flex: 1;
       border: none;
       background: transparent;
@@ -188,7 +214,7 @@
     }
 
     /* Pinned Today Bar */
-    .today-bar {
+    .today-bar { touch-action: pan-x pan-y;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -210,7 +236,7 @@
       color: var(--text);
       white-space: nowrap;
     }
-    .today-pill { touch-action: manipulation;
+    .today-pill { touch-action: pan-y;
       display: inline-flex;
       align-items: center;
       gap: 5px;
@@ -226,6 +252,21 @@
     }
     .today-pill:active { transform: scale(0.94); }
     .today-pill.done { color: var(--text); font-weight: 500; }
+
+    
+    /* Seasonal Monthly BuJo Doodle Banner */
+    .doodle-banner {
+      width: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      margin-bottom: 10px;
+      display: block;
+      aspect-ratio: 21 / 8;
+      object-fit: cover;
+      object-position: center;
+    }
 
     /* Period Switcher */
     .period-nav {
@@ -272,6 +313,8 @@
 
     /* Cards */
     .card {
+      contain: layout style paint;
+      touch-action: pan-y;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 20px;
@@ -302,6 +345,32 @@
     }
     .streak-chip.milestone { animation: starGlow 2.4s ease-in-out infinite; }
     .card-stat { font-size: 11px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+    
+    .drag-handle {
+      color: var(--dim);
+      font-size: 16px;
+      line-height: 1;
+      padding: 6px 4px;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .drag-handle:active { cursor: grabbing; color: var(--peach); }
+    .card.dragging {
+      opacity: 0.72;
+      border-color: var(--peach);
+      transform: scale(0.99);
+      z-index: 10;
+    }
+    .card.drag-over {
+      border-top: 2.5px solid var(--peach);
+    }
+    .reorder-row { display: flex; gap: 8px; margin-top: 6px; }
+    .reorder-row .btn-secondary { margin-top: 0; flex: 1; }
+
     .edit-btn {
       background: transparent;
       border: none;
@@ -320,8 +389,8 @@
     /* Calendar Grid */
     .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 5px; }
     .weekdays span { text-align: center; font-size: 10px; font-weight: 600; color: var(--dim); }
-    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: clamp(3px, 1.1vw, 5px); }
-    .day-cell { touch-action: manipulation;
+    .cal-grid { touch-action: pan-y; display: grid; grid-template-columns: repeat(7, 1fr); gap: clamp(3px, 1.1vw, 5px); }
+    .day-cell { touch-action: pan-y;
       aspect-ratio: 1;
       min-height: 36px;
       display: flex;
@@ -456,17 +525,17 @@
     .backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.65);
-      backdrop-filter: blur(2px);
+      background: rgba(0, 0, 0, 0.68);
       display: flex;
       align-items: flex-end;
       justify-content: center;
       z-index: 50;
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.2s ease;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
     }
-    .backdrop.open { opacity: 1; pointer-events: auto; }
+    .backdrop.open { opacity: 1; visibility: visible; pointer-events: auto; }
     .sheet {
       width: 100%;
       max-width: 480px;
@@ -655,7 +724,7 @@
   <div id="sparkleLayer"></div>
 
   <div class="app">
-    <header class="header">
+    <div class="top-bar"><header class="header">
       <div class="brand">
         <h1>BuJo Habits</h1>
         <span class="brand-badge">PWA</span>
@@ -672,7 +741,7 @@
       <button class="tab-btn active" data-tab="daily">Daily</button>
       <button class="tab-btn" data-tab="monthly">Monthly</button>
       <button class="tab-btn" data-tab="yearly">Yearly</button>
-    </div>
+    </div></div>
 
     <main id="content"></main>
 
@@ -718,7 +787,12 @@
         </label>
       </div>
       <button class="btn-primary" id="saveHabitBtn">Save Habit</button>
+      <div class="reorder-row" id="reorderRow" style="display:none;">
+        <button type="button" class="btn-secondary" id="moveHabitUpBtn">↑ Move Up</button>
+        <button type="button" class="btn-secondary" id="moveHabitDownBtn">↓ Move Down</button>
+      </div>
       <button class="btn-secondary btn-danger" id="archiveHabitBtn" style="display:none;">Archive Habit</button>
+      <button class="btn-secondary btn-danger" id="deleteHabitBtn" style="display:none;background:rgba(212,123,123,0.12);">Delete Habit Permanently</button>
       <button class="btn-secondary" id="cancelHabitBtn">Cancel</button>
     </div>
   </div>
@@ -1121,6 +1195,11 @@
       bindContentEvents();
     }
 
+    function renderDoodleBanner(mIdx) {
+      const mm = pad(mIdx + 1);
+      return `<img class="doodle-banner" src="./doodles/${mm}.jpg" alt="${MONTHS_FULL[mIdx]} doodles" onerror="this.style.display='none'" />`;
+    }
+
     function renderCheerBanner() {
       const habits = activeHabits();
       if (!habits.length) return "";
@@ -1237,8 +1316,9 @@
           </div>`;
         }
 
-        return `<section class="card">
+        return `<section class="card" data-habit-card="${h.id}">
           <div class="card-header">
+            <span class="drag-handle" data-drag-handle="${h.id}" title="Drag to reorder">⋮⋮</span>
             <span class="card-icon" style="color:${h.color}">${h.icon || "✨"}</span>
             <div class="card-title-wrap">
               <div class="card-title">${escapeHtml(h.title)}</div>
@@ -1258,6 +1338,7 @@
       return `
         ${renderCheerBanner()}
         ${habits.length ? `<div class="today-bar"><span class="today-label">📌 Today</span>${todayPills}</div>` : ""}
+        ${renderDoodleBanner(ui.month)}
         <div class="period-nav">
           <button class="nav-arrow" id="prevMonth">‹</button>
           <span class="period-title">${MONTHS_FULL[ui.month]} ${ui.year}</span>
@@ -1326,6 +1407,7 @@
 
       const overall = totalDenom === 0 ? 0 : Math.round((totalDone / totalDenom) * 100);
       return `
+        ${renderDoodleBanner(ui.month)}
         <div class="period-nav">
           <button class="nav-arrow" id="prevMonth">‹</button>
           <span class="period-title">${MONTHS_FULL[ui.month]} ${ui.year}</span>
@@ -1414,6 +1496,7 @@ document.getElementById("dailyNoteInput")?.addEventListener("input", (e) => {
         btn.addEventListener("click", () => openHabitModal(btn.dataset.edit));
       });
 
+      bindDragReorder();
       document.querySelectorAll("[data-demo-sync]").forEach((btn) => {
         btn.addEventListener("click", () => runDemoGoogleHealthSync(btn.dataset.demoSync, todayKey()));
       });
@@ -1608,6 +1691,8 @@ document.getElementById("dailyNoteInput")?.addEventListener("input", (e) => {
       modalSchedule = new Set(existing ? existing.schedule : [1, 2, 3, 4, 5, 6, 7]);
       document.getElementById("habitHealthCheck").checked = existing ? !!existing.healthLinked : false;
       document.getElementById("archiveHabitBtn").style.display = existing ? "block" : "none";
+      document.getElementById("deleteHabitBtn").style.display = existing ? "block" : "none";
+      document.getElementById("reorderRow").style.display = existing ? "flex" : "none";
       renderHabitModalControls();
       document.getElementById("habitModal").classList.add("open");
     }
@@ -1641,6 +1726,92 @@ document.getElementById("dailyNoteInput")?.addEventListener("input", (e) => {
       document.getElementById("habitModal").classList.remove("open");
       render();
       showToast("Saved!");
+    });
+
+    
+    function moveHabitByDelta(habitId, delta) {
+      const idx = data.habits.findIndex((h) => h.id === habitId);
+      if (idx === -1) return;
+      const target = idx + delta;
+      if (target < 0 || target >= data.habits.length) return;
+      const [item] = data.habits.splice(idx, 1);
+      data.habits.splice(target, 0, item);
+      saveData();
+      haptic(12);
+      render();
+    }
+
+    function reorderHabit(draggedId, targetId) {
+      if (!draggedId || !targetId || draggedId === targetId) return;
+      const from = data.habits.findIndex((h) => h.id === draggedId);
+      const to = data.habits.findIndex((h) => h.id === targetId);
+      if (from === -1 || to === -1) return;
+      const [moved] = data.habits.splice(from, 1);
+      data.habits.splice(to, 0, moved);
+      saveData();
+      haptic(12);
+      render();
+    }
+
+    function bindDragReorder() {
+      let draggedId = null;
+      let overId = null;
+
+      document.querySelectorAll("[data-drag-handle]").forEach((handle) => {
+        handle.addEventListener("pointerdown", (e) => {
+          draggedId = handle.dataset.dragHandle;
+          overId = draggedId;
+          const card = document.querySelector(`[data-habit-card="${draggedId}"]`);
+          card?.classList.add("dragging");
+          handle.setPointerCapture?.(e.pointerId);
+          e.preventDefault();
+        });
+
+        handle.addEventListener("pointermove", (e) => {
+          if (!draggedId) return;
+          document.querySelectorAll("[data-habit-card]").forEach((c) => c.classList.remove("drag-over"));
+          const el = document.elementFromPoint(e.clientX, e.clientY);
+          const targetCard = el?.closest?.("[data-habit-card]");
+          if (targetCard && targetCard.dataset.habitCard !== draggedId) {
+            overId = targetCard.dataset.habitCard;
+            targetCard.classList.add("drag-over");
+          }
+        });
+
+        const finishDrag = () => {
+          if (!draggedId) return;
+          document.querySelectorAll("[data-habit-card]").forEach((c) => {
+            c.classList.remove("dragging");
+            c.classList.remove("drag-over");
+          });
+          if (overId && overId !== draggedId) {
+            reorderHabit(draggedId, overId);
+          }
+          draggedId = null;
+          overId = null;
+        };
+        handle.addEventListener("pointerup", finishDrag);
+        handle.addEventListener("pointercancel", finishDrag);
+      });
+    }
+
+    document.getElementById("moveHabitUpBtn")?.addEventListener("click", () => {
+      if (ui.editingHabitId) moveHabitByDelta(ui.editingHabitId, -1);
+    });
+    document.getElementById("moveHabitDownBtn")?.addEventListener("click", () => {
+      if (ui.editingHabitId) moveHabitByDelta(ui.editingHabitId, 1);
+    });
+    document.getElementById("deleteHabitBtn")?.addEventListener("click", () => {
+      const h = data.habits.find((x) => x.id === ui.editingHabitId);
+      if (!h) return;
+      data.habits = data.habits.filter((x) => x.id !== h.id);
+      delete data.entries[h.id];
+      delete data.logs[h.id];
+      saveData();
+      haptic(20);
+      document.getElementById("habitModal").classList.remove("open");
+      render();
+      showToast(`Deleted "${h.title}"`);
     });
 
     document.getElementById("archiveHabitBtn").addEventListener("click", () => {
