@@ -2,6 +2,7 @@
   let tokenClient = null;
   let accessToken = null;
   let tokenExpiresAt = 0;
+  let needsConsent = false;
   let inFlightTokenPromise = null;
   let activeResolve = null;
   let activeReject = null;
@@ -15,9 +16,21 @@
     return !!(accessToken && Date.now() < tokenExpiresAt - 60000);
   }
 
-  function clearToken() {
+  function clearToken(requireConsent = false) {
     accessToken = null;
     tokenExpiresAt = 0;
+    if (requireConsent) needsConsent = true;
+  }
+
+  function formatApiError(status, txt) {
+    try {
+      const obj = JSON.parse(txt);
+      const msg = obj?.error?.message || obj?.error?.status || "";
+      const reason = obj?.error?.details?.[0]?.reason || "";
+      if (reason && msg) return `API ${status} (${reason}): ${msg}`;
+      if (msg) return `API ${status}: ${msg}`;
+    } catch {}
+    return `API ${status}: ${String(txt || "").slice(0, 260)}`;
   }
 
   function nextDateStr(dk) {
@@ -30,7 +43,8 @@
     if (!hasClientId()) {
       return Promise.reject(new Error("NO_CLIENT_ID"));
     }
-    if (hasActiveToken() && !forceConsent) {
+    const wantConsent = forceConsent || needsConsent;
+    if (hasActiveToken() && !wantConsent) {
       return Promise.resolve(accessToken);
     }
     if (!interactive) {
@@ -70,9 +84,10 @@
               ? window.google.accounts.oauth2.hasGrantedAllScopes(resp, ...requiredScopes)
               : true;
             if (!hasAll) {
-              clearToken();
-              return rej(new Error("Please allow both Google Health and Google Drive permissions."));
+              clearToken(true);
+              return rej(new Error("Please check BOTH Google Health and Google Drive boxes on the sign-in screen."));
             }
+            needsConsent = false;
             accessToken = resp.access_token;
             tokenExpiresAt = Date.now() + (Number(resp.expires_in || 3600) * 1000);
             res(accessToken);
@@ -89,7 +104,7 @@
         });
       }
 
-      tokenClient.requestAccessToken({ prompt: forceConsent ? "consent" : "" });
+      tokenClient.requestAccessToken({ prompt: wantConsent ? "consent" : "" });
     });
 
     return inFlightTokenPromise;
@@ -109,12 +124,14 @@
         ...(fetchOpts.headers || {})
       }
     });
-    if (res.status === 401 || res.status === 403) {
-      clearToken();
+    if (res.status === 401) {
+      clearToken(false);
+    } else if (res.status === 403) {
+      clearToken(true);
     }
     if (!res.ok) {
       const txt = await res.text();
-      throw new Error(`API ${res.status}: ${txt.slice(0, 180)}`);
+      throw new Error(formatApiError(res.status, txt));
     }
     return res.json();
   }
