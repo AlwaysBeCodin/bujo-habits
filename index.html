@@ -2845,16 +2845,17 @@
 
     function getMetricSeries(metricKey, range) {
       const meta = METRIC_META[metricKey] || METRIC_META.steps;
+      const now = new Date();
       const dates = [];
       if (range === "month") {
-        const y = today.getFullYear();
-        const m = today.getMonth();
-        const maxD = today.getDate();
+        const y = now.getFullYear();
+        const m = now.getMonth();
+        const maxD = now.getDate();
         for (let d = 1; d <= maxD; d++) dates.push(dateKey(y, m, d));
       } else {
         const count = range === "14d" ? 14 : 30;
         for (let i = count - 1; i >= 0; i--) {
-          const dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+          const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
           dates.push(dateKey(dt.getFullYear(), dt.getMonth(), dt.getDate()));
         }
       }
@@ -2978,11 +2979,11 @@
       return `<div class="chart-card">
         <div class="chart-header">
           <span class="chart-title">📈 Health & Metrics Trend</span>
-          <div style="display:flex;align-items:center;gap:6px;">
-            ${mKey === "weight" ? `<button type="button" class="pill-btn" id="openWeightModalBtn" style="padding:3px 9px;font-size:10px;border-color:rgba(217,180,106,0.5);color:var(--amber);">+ Log</button>` : ""}
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+            ${mKey === "weight" ? `<button type="button" class="pill-btn" id="openWeightModalBtn" style="padding:3px 9px;font-size:10px;border-color:rgba(217,180,106,0.5);color:var(--amber);">+ Log</button>` : `<button type="button" class="pill-btn" id="syncHealth30dBtn" style="padding:3px 9px;font-size:10px;border-color:rgba(122,162,196,0.5);color:var(--blue);">↻ Sync 30D</button>`}
             <div class="chart-range-row">
               <button type="button" class="range-pill ${range === "14d" ? "active" : ""}" data-chart-range="14d">14D</button>
-              <button type="button" class="range-pill ${range === "month" ? "active" : ""}" data-chart-range="month">${MONTHS[today.getMonth()]}</button>
+              <button type="button" class="range-pill ${range === "month" ? "active" : ""}" data-chart-range="month">${MONTHS[new Date().getMonth()]}</button>
               <button type="button" class="range-pill ${range === "30d" ? "active" : ""}" data-chart-range="30d">30D</button>
             </div>
           </div>
@@ -3000,8 +3001,9 @@
     function renderAnalyticsSection() {
       const habits = activeHabits();
       if (!habits.length) return "";
-      const y = today.getFullYear();
-      const m = today.getMonth();
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth();
       let totalDone = 0, totalDenom = 0, totalSteps = 0, totalMin = 0, totalCal = 0, totalFreezesLeft = 0;
       let bestStreak = 0, bestStreakHabit = null;
 
@@ -3550,6 +3552,37 @@
       });
       document.getElementById("openWeightModalBtn")?.addEventListener("click", () => {
         openWeightModal(todayKey());
+      });
+      document.getElementById("syncHealth30dBtn")?.addEventListener("click", async () => {
+        if (!window.BuJoCloud || !window.BuJoCloud.syncHealthRange || !window.BuJoCloud.hasClientId()) {
+          return showToast("Configure Google Health first.");
+        }
+        const linked = (data.habits || []).filter((h) => !h.archived && h.healthLinked && h.type === "DETAILED");
+        if (!linked.length) return showToast("Link a Detailed habit (like Exercise) to Google Health first.");
+        const btn = document.getElementById("syncHealth30dBtn");
+        if (btn) { btn.disabled = true; btn.textContent = "Syncing..."; }
+        try {
+          const now = new Date();
+          const startDt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29);
+          const startDk = dateKey(startDt.getFullYear(), startDt.getMonth(), startDt.getDate());
+          const endDk = dateKey(now.getFullYear(), now.getMonth(), now.getDate());
+          const byDate = await window.BuJoCloud.syncHealthRange(startDk, endDk, { interactive: true });
+          const daysWithData = Object.keys(byDate);
+          let totalChanged = 0;
+          daysWithData.forEach((dk) => {
+            linked.forEach((h) => { totalChanged += mergeHealthItems(h.id, dk, byDate[dk]); });
+          });
+          saveData();
+          render();
+          if (daysWithData.length === 0) showToast("No Google Health records found in the past 30 days.");
+          else if (totalChanged > 0) showToast(`Synced ${daysWithData.length} day${daysWithData.length === 1 ? "" : "s"} (${totalChanged} update${totalChanged === 1 ? "" : "s"})!`);
+          else showToast("Past 30 days are already up to date.");
+        } catch (err) {
+          showToast(`30D sync error: ${err.message}`);
+        } finally {
+          const b2 = document.getElementById("syncHealth30dBtn");
+          if (b2) { b2.disabled = false; b2.textContent = "↻ Sync 30D"; }
+        }
       });
       document.getElementById("newEventTopBtn")?.addEventListener("click", () => {
         openEventModal(null, ui.selectedCalDate || todayKey());
@@ -4223,7 +4256,14 @@
     function mergeHealthItems(habitId, targetDk, pulled) {
       data.logs[habitId] = data.logs[habitId] || {};
       data.logs[habitId][targetDk] = data.logs[habitId][targetDk] || [];
-      const arr = data.logs[habitId][targetDk];
+      let arr = data.logs[habitId][targetDk];
+      if (pulled.some((it) => it.source === "GOOGLE_HEALTH")) {
+        const cleaned = arr.filter((l) => !(l.externalId && String(l.externalId).startsWith("demo_")));
+        if (cleaned.length !== arr.length) {
+          arr = cleaned;
+          data.logs[habitId][targetDk] = arr;
+        }
+      }
       let changed = 0;
       pulled.forEach((item) => {
         const existing = item.externalId ? arr.find((l) => l.externalId === item.externalId) : null;

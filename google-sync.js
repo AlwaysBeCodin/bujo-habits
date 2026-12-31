@@ -236,6 +236,110 @@
     return items;
   }
 
+  function extractCivilDateKey(obj, fallbackDk) {
+    if (typeof obj === "string" && /^\d{4}-\d{2}-\d{2}/.test(obj)) return obj.slice(0, 10);
+    if (obj && obj.date && obj.date.year) {
+      return `${obj.date.year}-${String(obj.date.month).padStart(2, "0")}-${String(obj.date.day).padStart(2, "0")}`;
+    }
+    if (obj && obj.year && obj.month && obj.day) {
+      return `${obj.year}-${String(obj.month).padStart(2, "0")}-${String(obj.day).padStart(2, "0")}`;
+    }
+    return fallbackDk;
+  }
+
+  /**
+   * Pulls Google Health API v4 daily steps (:dailyRollUp) and workouts (:list)
+   * across [startDk, endDk] inclusive in 2 API calls, returning { [dk]: items[] }.
+   */
+  async function syncHealthRange(startDk, endDk, opts = {}) {
+    const interactive = opts.interactive !== false;
+    const base = window.BUJO_CONFIG.HEALTH_BASE_URL;
+    const [sy, sm, sd] = startDk.split("-").map(Number);
+    const afterEndDk = nextDateStr(endDk);
+    const [ey, em, ed] = afterEndDk.split("-").map(Number);
+    const byDate = {};
+
+    const push = (dk, item) => {
+      if (!dk) return;
+      byDate[dk] = byDate[dk] || [];
+      byDate[dk].push(item);
+    };
+
+    // 1. Daily steps across entire range
+    const stepsBody = {
+      range: {
+        start: { date: { year: sy, month: sm, day: sd } },
+        end: { date: { year: ey, month: em, day: ed } }
+      },
+      windowSizeDays: 1
+    };
+    const stepsRes = await apiFetch(`${base}/steps/dataPoints:dailyRollUp`, {
+      method: "POST",
+      body: JSON.stringify(stepsBody),
+      interactive,
+      kind: "health"
+    });
+    const stepPoints = stepsRes.rollupDataPoints || stepsRes.dailyRollupDataPoints || [];
+    stepPoints.forEach((pt) => {
+      const count = Number(pt.steps?.countSum ?? pt.countSum ?? 0);
+      const dk = extractCivilDateKey(pt.startTime || pt.interval?.civilStartTime || pt.interval?.startTime, startDk);
+      if (count > 0) {
+        push(dk, {
+          id: `gh_steps_${dk}`,
+          externalId: `ghealth_rollup_steps_${dk}`,
+          type: "Daily Steps (Google Health)",
+          min: 0,
+          cal: 0,
+          steps: count,
+          dist: 0,
+          hr: 0,
+          source: "GOOGLE_HEALTH",
+          notes: "Synced from Google Health API"
+        });
+      }
+    });
+
+    // 2. Exercise sessions across entire range
+    const filter = encodeURIComponent(
+      `exercise.interval.civil_start_time >= "${startDk}T00:00:00" AND exercise.interval.civil_start_time < "${afterEndDk}T00:00:00"`
+    );
+    const exRes = await apiFetch(`${base}/exercise/dataPoints?page_size=100&filter=${filter}`, {
+      interactive,
+      kind: "health"
+    });
+    const exPoints = exRes.dataPoints || [];
+    exPoints.forEach((pt, idx) => {
+      const ex = pt.exercise || {};
+      const ms = ex.metricsSummary || {};
+      const dk = extractCivilDateKey(ex.interval?.civilStartTime || ex.interval?.startTime, startDk);
+      let durSec = Number(String(ex.activeDuration || "").replace("s", "") || 0);
+      if (!durSec && ex.interval?.startTime && ex.interval?.endTime) {
+        const diff = (Date.parse(ex.interval.endTime) - Date.parse(ex.interval.startTime)) / 1000;
+        if (diff > 0) durSec = diff;
+      }
+      const distKm = ms.distanceMillimeters != null
+        ? Number((Number(ms.distanceMillimeters) / 1e6).toFixed(2))
+        : Number(((ex.distance?.meters || 0) / 1000).toFixed(2));
+      const calVal = ms.caloriesKcal ?? ex.energyBurned?.kilocalories ?? 0;
+      const hrVal = ms.averageHeartRateBeatsPerMinute ?? ex.averageHeartRateBpm ?? 0;
+      const stepsVal = Number(ms.steps || 0);
+      push(dk, {
+        id: `gh_ex_${pt.name || `${dk}_${idx}`}`,
+        externalId: pt.name || `ghealth_ex_${dk}_${idx}`,
+        type: ex.displayName || ex.exerciseType || "Exercise Session",
+        min: Math.round(durSec / 60),
+        cal: Math.round(Number(calVal || 0)),
+        steps: stepsVal,
+        dist: distKm,
+        hr: hrVal ? Math.round(Number(hrVal)) : 0,
+        source: "GOOGLE_HEALTH",
+        notes: ex.notes || "Synced from Google Health API"
+      });
+    });
+
+    return byDate;
+  }
+
   /**
    * Google Drive REST API v3 backup & restore inside private appDataFolder.
    */
@@ -319,6 +423,7 @@
     clearToken,
     ensureToken,
     syncHealthForDate,
+    syncHealthRange,
     backupToDrive,
     restoreFromDrive
   };
