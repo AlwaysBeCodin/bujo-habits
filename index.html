@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
@@ -2187,7 +2187,7 @@
     const today = new Date();
     const pad = (n) => String(n).padStart(2, "0");
     const dateKey = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
-    const todayKey = () => dateKey(today.getFullYear(), today.getMonth(), today.getDate());
+    const todayKey = () => { const now = new Date(); return dateKey(now.getFullYear(), now.getMonth(), now.getDate()); };
     const parseDateKey = (dk) => {
       const [y, m, d] = dk.split("-").map(Number);
       return new Date(y, m - 1, d);
@@ -2211,7 +2211,7 @@
     }
 
     function getGreeting() {
-      const hr = today.getHours();
+      const hr = new Date().getHours();
       if (hr < 12) return "Good morning";
       if (hr < 17) return "Good afternoon";
       return "Good evening";
@@ -2322,22 +2322,29 @@
       };
     }
 
+    function normalizeData(parsed) {
+      const obj = parsed && typeof parsed === "object" ? parsed : {};
+      obj.habits = Array.isArray(obj.habits) ? obj.habits : [];
+      obj.entries = (obj.entries && typeof obj.entries === "object") ? obj.entries : {};
+      obj.logs = (obj.logs && typeof obj.logs === "object") ? obj.logs : {};
+      obj.notes = (obj.notes && typeof obj.notes === "object") ? obj.notes : {};
+      obj.events = Array.isArray(obj.events) ? obj.events : [];
+      obj.metrics = (obj.metrics && typeof obj.metrics === "object") ? obj.metrics : { weight: {} };
+      obj.metrics.weight = (obj.metrics.weight && typeof obj.metrics.weight === "object") ? obj.metrics.weight : {};
+      obj.settings = Object.assign({
+        haptics: true,
+        reminderEnabled: true,
+        reminderTime: "20:30",
+        weightUnit: "lb"
+      }, obj.settings || {});
+      return obj;
+    }
+
     function loadData() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          parsed.notes = parsed.notes || {};
-          parsed.events = Array.isArray(parsed.events) ? parsed.events : [];
-          parsed.metrics = parsed.metrics || { weight: {} };
-          parsed.metrics.weight = parsed.metrics.weight || {};
-          parsed.settings = Object.assign({
-            haptics: true,
-            reminderEnabled: true,
-            reminderTime: "20:30",
-            weightUnit: "lb"
-          }, parsed.settings || {});
-          return parsed;
+          return normalizeData(JSON.parse(raw));
         }
       } catch (e) {}
       const seed = createSeedData();
@@ -2372,7 +2379,7 @@
       __autoBackupTimer = setTimeout(async () => {
         if (!window.BuJoCloud || !window.BuJoCloud.hasActiveToken()) return;
         try {
-          await window.BuJoCloud.backupToDrive(data);
+          await window.BuJoCloud.backupToDrive(data, { interactive: false });
           showToast("Auto-backed up to Drive");
         } catch (err) {
           console.warn("Auto Drive backup failed:", err);
@@ -2659,20 +2666,21 @@
 
     function renderHeroCard() {
       const habits = activeHabits();
-      const tk = todayKey();
-      const scheduledToday = habits.filter((h) => h.schedule.includes(isoDow(today.getFullYear(), today.getMonth(), today.getDate())));
+      const now = new Date();
+      const tk = dateKey(now.getFullYear(), now.getMonth(), now.getDate());
+      const scheduledToday = habits.filter((h) => h.schedule.includes(isoDow(now.getFullYear(), now.getMonth(), now.getDate())));
       const doneToday = scheduledToday.filter((h) => data.entries[h.id]?.[tk] === "DONE").length;
       const denom = scheduledToday.length || habits.length || 1;
       const ratio = Math.min(1, doneToday / denom);
       const r = 27;
       const circ = 2 * Math.PI * r;
       const offset = circ * (1 - ratio);
-      const season = getSeasonInfo(today.getMonth());
-      const niceToday = today.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+      const season = getSeasonInfo(now.getMonth());
+      const niceToday = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
 
       return `<div class="hero-card">
         <div class="hero-left">
-          <span class="hero-season-chip">${season.icon} ${season.name} · ${MONTHS[today.getMonth()]}</span>
+          <span class="hero-season-chip">${season.icon} ${season.name} · ${MONTHS[now.getMonth()]}</span>
           <div class="hero-greeting">${getGreeting()}</div>
           <div class="hero-date">${niceToday}</div>
           <div class="hero-actions">
@@ -2696,10 +2704,11 @@
     function renderCheerBanner() {
       const habits = activeHabits();
       if (!habits.length) return "";
-      const tk = todayKey();
-      const scheduledToday = habits.filter((h) => h.schedule.includes(isoDow(today.getFullYear(), today.getMonth(), today.getDate())));
+      const now = new Date();
+      const tk = dateKey(now.getFullYear(), now.getMonth(), now.getDate());
+      const scheduledToday = habits.filter((h) => h.schedule.includes(isoDow(now.getFullYear(), now.getMonth(), now.getDate())));
       const doneToday = scheduledToday.filter((h) => data.entries[h.id]?.[tk] === "DONE").length;
-      const totalStars = habits.reduce((sum, h) => sum + computeStreakInfo(h, today.getFullYear(), today.getMonth()).starsEarned, 0);
+      const totalStars = habits.reduce((sum, h) => sum + computeStreakInfo(h, now.getFullYear(), now.getMonth()).starsEarned, 0);
       const userAllDone = scheduledToday.length > 0 && doneToday === scheduledToday.length;
 
       let msg = "";
@@ -3794,14 +3803,14 @@
       document.getElementById("colorSwatches").innerHTML = PALETTE.map((p) =>
         `<div class="swatch ${p.hex === modalColor ? "selected" : ""}" style="background:${p.hex}" data-hex="${p.hex}" title="${p.name}"></div>`
       ).join("");
-      document.querySelectorAll(".swatch").forEach((s) => {
+      document.querySelectorAll("#colorSwatches .swatch").forEach((s) => {
         s.addEventListener("click", () => { modalColor = s.dataset.hex; renderHabitModalControls(); });
       });
       document.getElementById("dowSelector").innerHTML = DOW_LABELS.map((l, i) => {
         const iso = i + 1;
         return `<button type="button" class="dow-btn ${modalSchedule.has(iso) ? "active" : ""}" data-iso="${iso}">${l}</button>`;
       }).join("");
-      document.querySelectorAll(".dow-btn").forEach((b) => {
+      document.querySelectorAll("#dowSelector .dow-btn").forEach((b) => {
         b.addEventListener("click", () => {
           const iso = Number(b.dataset.iso);
           if (modalSchedule.has(iso)) modalSchedule.delete(iso);
@@ -3862,10 +3871,14 @@
     });
 
     function moveHabitByDelta(habitId, delta) {
+      const act = activeHabits();
+      const aIdx = act.findIndex((h) => h.id === habitId);
+      if (aIdx === -1) return;
+      const targetHabit = act[aIdx + delta];
+      if (!targetHabit) return;
       const idx = data.habits.findIndex((h) => h.id === habitId);
-      if (idx === -1) return;
-      const target = idx + delta;
-      if (target < 0 || target >= data.habits.length) return;
+      const target = data.habits.findIndex((h) => h.id === targetHabit.id);
+      if (idx === -1 || target === -1) return;
       const [item] = data.habits.splice(idx, 1);
       data.habits.splice(target, 0, item);
       saveData();
@@ -3936,6 +3949,7 @@
     document.getElementById("deleteHabitBtn")?.addEventListener("click", () => {
       const h = data.habits.find((x) => x.id === ui.editingHabitId);
       if (!h) return;
+      if (!confirm(`Delete "${h.title}" and all its history?`)) return;
       data.habits = data.habits.filter((x) => x.id !== h.id);
       delete data.entries[h.id];
       delete data.logs[h.id];
@@ -4135,13 +4149,14 @@
       downloadFile(`bujo-habits-backup-${todayKey()}.json`, JSON.stringify(data, null, 2), "application/json");
       showToast("JSON backup downloaded");
     });
+    const csvEsc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     document.getElementById("exportCsvBtn").addEventListener("click", () => {
       const rows = [["Habit", "Type", "Done", "Missed", "Rest", "Freeze", "Partial", "Completion%", "TotalMin", "TotalSteps", "TotalKcal"]];
       activeHabits().forEach((h) => {
         const s = computeRangeStats(h, ui.year, ui.month, ui.month);
         rows.push([h.title, h.type, s.done, s.missed, s.rest, s.freeze, s.partial, `${s.pct}%`, s.totalMin, s.totalSteps, s.totalCal]);
       });
-      downloadFile(`bujo-summary-${ui.year}-${pad(ui.month + 1)}.csv`, rows.map((r) => r.join(",")).join("\n"), "text/csv");
+      downloadFile(`bujo-summary-${ui.year}-${pad(ui.month + 1)}.csv`, rows.map((r) => r.map(csvEsc).join(",")).join("\n"), "text/csv");
       showToast("CSV summary downloaded");
     });
     document.getElementById("importJsonBtn").addEventListener("click", () => {
@@ -4149,22 +4164,25 @@
     });
     document.getElementById("importFileInput").addEventListener("change", (e) => {
       const file = e.target.files[0];
+      e.target.value = "";
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         try {
           const parsed = JSON.parse(reader.result);
           if (parsed && Array.isArray(parsed.habits)) {
-            data = parsed; saveData(); render(); openBackupModal(); showToast("Backup restored!");
+            data = normalizeData(parsed); saveData(); render(); openBackupModal(); showToast("Backup restored!");
           } else showToast("Invalid backup file");
         } catch { showToast("Could not read JSON file"); }
       };
       reader.readAsText(file);
     });
     document.getElementById("resetSampleBtn").addEventListener("click", () => {
+      if (!confirm("Reset all local habits and logs to sample data? (This will not overwrite your Google Drive backup.)")) return;
+      clearTimeout(__autoBackupTimer);
       data = createSeedData();
       ui.selectedHabitId = null;
-      saveData();
+      saveData(true);
       document.getElementById("backupModal").classList.remove("open");
       render(); showToast("Sample data restored");
     });
@@ -4202,6 +4220,34 @@
       });
     }
 
+    function mergeHealthItems(habitId, targetDk, pulled) {
+      data.logs[habitId] = data.logs[habitId] || {};
+      data.logs[habitId][targetDk] = data.logs[habitId][targetDk] || [];
+      const arr = data.logs[habitId][targetDk];
+      let changed = 0;
+      pulled.forEach((item) => {
+        const existing = item.externalId ? arr.find((l) => l.externalId === item.externalId) : null;
+        if (!existing) {
+          arr.push({ ...item });
+          changed++;
+        } else if (
+          existing.steps !== item.steps ||
+          existing.min !== item.min ||
+          existing.cal !== item.cal ||
+          existing.dist !== item.dist ||
+          existing.hr !== item.hr
+        ) {
+          Object.assign(existing, item, { id: existing.id });
+          changed++;
+        }
+      });
+      if (pulled.length > 0) {
+        data.entries[habitId] = data.entries[habitId] || {};
+        data.entries[habitId][targetDk] = "DONE";
+      }
+      return changed;
+    }
+
     // Wrap runDemoGoogleHealthSync to use real Google Health API v4 when GOOGLE_CLIENT_ID is set
     const _origDemoSync = runDemoGoogleHealthSync;
     runDemoGoogleHealthSync = async function(habitId, targetDk, fromSheet = false) {
@@ -4209,37 +4255,28 @@
         const habit = data.habits.find((h) => h.id === habitId);
         if (!habit || ui.syncingHabitId) return;
         ui.syncingHabitId = habitId;
+        const sb = fromSheet ? document.getElementById("sheetDemoSyncBtn") : null;
+        const origText = sb ? sb.textContent : "";
+        if (sb) { sb.disabled = true; sb.textContent = "Syncing Google Health..."; }
         haptic(10);
         render();
         try {
-          const pulled = await window.BuJoCloud.syncHealthForDate(targetDk);
-          data.logs[habitId] = data.logs[habitId] || {};
-          data.logs[habitId][targetDk] = data.logs[habitId][targetDk] || [];
-          const existingIds = new Set(data.logs[habitId][targetDk].map((l) => l.externalId).filter(Boolean));
-          let added = 0;
-          pulled.forEach((item) => {
-            if (!existingIds.has(item.externalId)) {
-              data.logs[habitId][targetDk].push(item);
-              added++;
-            }
-          });
-          if (pulled.length > 0) {
-            data.entries[habitId] = data.entries[habitId] || {};
-            data.entries[habitId][targetDk] = "DONE";
-          }
+          const pulled = await window.BuJoCloud.syncHealthForDate(targetDk, { interactive: true });
+          const changed = mergeHealthItems(habitId, targetDk, pulled);
           saveData();
-          if (added > 0) {
+          if (changed > 0) {
             haptic([15, 30, 15]);
             burstSparkles(window.innerWidth / 2, window.innerHeight * 0.45, 16);
-            showToast(`Synced ${added} Google Health entr${added === 1 ? "y" : "ies"}!`);
+            showToast(`Synced ${changed} Google Health update${changed === 1 ? "" : "s"}!`);
             checkAndCelebrate(habit, targetDk, null);
           } else {
-            showToast(pulled.length ? "Already synced — 0 duplicates added." : "No Google Health records found for that day.");
+            showToast(pulled.length ? "Already up to date — 0 changes." : "No Google Health records found for that day.");
           }
         } catch (err) {
           showToast(`Sync error: ${err.message}`);
         } finally {
           ui.syncingHabitId = null;
+          if (sb) { sb.disabled = false; sb.textContent = origText; }
           render();
           if (fromSheet) renderDayModal();
         }
@@ -4253,13 +4290,14 @@
       if (!window.BuJoCloud || !window.BuJoCloud.hasClientId()) {
         return showToast("Add your GOOGLE_CLIENT_ID in config.js first.");
       }
+      clearTimeout(__autoBackupTimer);
       try {
         showToast("Backing up to Google Drive...");
-        await window.BuJoCloud.backupToDrive(data);
+        await window.BuJoCloud.backupToDrive(data, { interactive: true });
         haptic(15);
         showToast("Saved to your private Google Drive app folder!");
         // Also pull today's Google Health data right after connecting/backing up
-        await maybeAutoSyncHealth({ force: true, showEmptyToast: true, showErrors: true });
+        await maybeAutoSyncHealth({ force: true, showEmptyToast: true, showErrors: true, interactive: false });
       } catch (err) {
         showToast(`Backup failed: ${err.message}`);
       }
@@ -4269,17 +4307,18 @@
       if (!window.BuJoCloud || !window.BuJoCloud.hasClientId()) {
         return showToast("Add your GOOGLE_CLIENT_ID in config.js first.");
       }
+      clearTimeout(__autoBackupTimer);
       try {
         showToast("Restoring from Google Drive...");
-        const restored = await window.BuJoCloud.restoreFromDrive();
+        const restored = await window.BuJoCloud.restoreFromDrive({ interactive: true });
         if (restored && Array.isArray(restored.habits)) {
-          data = restored;
+          data = normalizeData(restored);
           saveData(true);
           render();
           openBackupModal();
           haptic(15);
           showToast("Restored from Google Drive!");
-          await maybeAutoSyncHealth({ force: true, showEmptyToast: false, showErrors: true });
+          await maybeAutoSyncHealth({ force: true, showEmptyToast: false, showErrors: true, interactive: false });
         } else {
           showToast("Backup format invalid.");
         }
@@ -4290,10 +4329,11 @@
 
     // Quiet auto-sync Google Health on app open / return to foreground (only when token is active)
     let __lastAutoHealthSyncMs = 0;
+    let __lastSeenDk = todayKey();
     const AUTO_HEALTH_THROTTLE_MS = 10 * 60 * 1000;
 
     async function maybeAutoSyncHealth(opts = {}) {
-      const { force = false, showEmptyToast = false, showErrors = false } = opts;
+      const { force = false, showEmptyToast = false, showErrors = false, interactive = false } = opts;
       if (!window.BuJoCloud || !window.BuJoCloud.hasActiveToken || !window.BuJoCloud.hasActiveToken()) return;
       if (ui.syncingHabitId) return;
       const nowMs = Date.now();
@@ -4305,32 +4345,21 @@
       }
 
       __lastAutoHealthSyncMs = nowMs;
-      const d = new Date();
-      const todayDk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const todayDk = todayKey();
       try {
-        const pulled = await window.BuJoCloud.syncHealthForDate(todayDk);
+        const pulled = await window.BuJoCloud.syncHealthForDate(todayDk, { interactive });
         if (!pulled || !pulled.length) {
           if (showEmptyToast) showToast("Drive backed up — no Google Health records found for today.");
           return;
         }
-        let totalAdded = 0;
+        let totalChanged = 0;
         linkedHabits.forEach((habit) => {
-          data.logs[habit.id] = data.logs[habit.id] || {};
-          data.logs[habit.id][todayDk] = data.logs[habit.id][todayDk] || [];
-          const existingIds = new Set(data.logs[habit.id][todayDk].map((l) => l.externalId).filter(Boolean));
-          pulled.forEach((item) => {
-            if (!existingIds.has(item.externalId)) {
-              data.logs[habit.id][todayDk].push({ ...item });
-              totalAdded++;
-            }
-          });
-          data.entries[habit.id] = data.entries[habit.id] || {};
-          data.entries[habit.id][todayDk] = "DONE";
+          totalChanged += mergeHealthItems(habit.id, todayDk, pulled);
         });
-        if (totalAdded > 0) {
+        if (totalChanged > 0) {
           saveData();
           render();
-          showToast(`Synced ${totalAdded} Google Health entr${totalAdded === 1 ? "y" : "ies"}!`);
+          showToast(`Synced ${totalChanged} Google Health update${totalChanged === 1 ? "" : "s"}!`);
         } else if (showEmptyToast) {
           showToast("Google Health is already up to date for today.");
         }
@@ -4341,7 +4370,18 @@
     }
 
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") maybeAutoSyncHealth();
+      if (document.visibilityState === "visible") {
+        const nowDk = todayKey();
+        if (nowDk !== __lastSeenDk) {
+          __lastSeenDk = nowDk;
+          const now = new Date();
+          ui.year = now.getFullYear();
+          ui.month = now.getMonth();
+          ui.selectedCalDate = nowDk;
+          render();
+        }
+        maybeAutoSyncHealth({ interactive: false });
+      }
     });
     window.addEventListener("load", () => {
       setTimeout(maybeAutoSyncHealth, 1200);

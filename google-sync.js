@@ -2,22 +2,51 @@
   let tokenClient = null;
   let accessToken = null;
   let tokenExpiresAt = 0;
+  let inFlightTokenPromise = null;
+  let activeResolve = null;
+  let activeReject = null;
+  let backupQueue = Promise.resolve();
 
   function hasClientId() {
     return !!(window.BUJO_CONFIG && window.BUJO_CONFIG.GOOGLE_CLIENT_ID && window.BUJO_CONFIG.GOOGLE_CLIENT_ID.trim());
   }
 
-  function ensureToken(interactive = true) {
-    return new Promise((resolve, reject) => {
-      if (!hasClientId()) {
-        return reject(new Error("NO_CLIENT_ID"));
-      }
-      if (accessToken && Date.now() < tokenExpiresAt - 60000) {
-        return resolve(accessToken);
-      }
-      if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
-        return reject(new Error("Google Sign-In script not loaded yet. Check your connection."));
-      }
+  function hasActiveToken() {
+    return !!(accessToken && Date.now() < tokenExpiresAt - 60000);
+  }
+
+  function clearToken() {
+    accessToken = null;
+    tokenExpiresAt = 0;
+  }
+
+  function nextDateStr(dk) {
+    const [y, m, d] = dk.split("-").map(Number);
+    const dt = new Date(y, m - 1, d + 1);
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+  }
+
+  function ensureToken(interactive = true, forceConsent = false) {
+    if (!hasClientId()) {
+      return Promise.reject(new Error("NO_CLIENT_ID"));
+    }
+    if (hasActiveToken() && !forceConsent) {
+      return Promise.resolve(accessToken);
+    }
+    if (!interactive) {
+      return Promise.reject(new Error("TOKEN_EXPIRED"));
+    }
+    if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+      return Promise.reject(new Error("Google Sign-In script not loaded yet. Check your connection."));
+    }
+    if (inFlightTokenPromise) {
+      return inFlightTokenPromise;
+    }
+
+    inFlightTokenPromise = new Promise((resolve, reject) => {
+      activeResolve = resolve;
+      activeReject = reject;
+
       if (!tokenClient) {
         // NOTE: Intentionally omit include_granted_scopes to avoid mixing legacy Fit scopes
         // with new Google Health API scopes.
@@ -26,30 +55,63 @@
           scope: window.BUJO_CONFIG.SCOPES,
           include_granted_scopes: false,
           callback: (resp) => {
+            const res = activeResolve;
+            const rej = activeReject;
+            activeResolve = null;
+            activeReject = null;
+            inFlightTokenPromise = null;
+            if (!res || !rej) return;
+
             if (resp.error) {
-              reject(new Error(resp.error_description || resp.error));
-            } else {
-              accessToken = resp.access_token;
-              tokenExpiresAt = Date.now() + (Number(resp.expires_in || 3600) * 1000);
-              resolve(accessToken);
+              return rej(new Error(resp.error_description || resp.error));
+            }
+            const requiredScopes = window.BUJO_CONFIG.SCOPES.split(/\s+/).filter(Boolean);
+            const hasAll = typeof window.google.accounts.oauth2.hasGrantedAllScopes === "function"
+              ? window.google.accounts.oauth2.hasGrantedAllScopes(resp, ...requiredScopes)
+              : true;
+            if (!hasAll) {
+              clearToken();
+              return rej(new Error("Please allow both Google Health and Google Drive permissions."));
+            }
+            accessToken = resp.access_token;
+            tokenExpiresAt = Date.now() + (Number(resp.expires_in || 3600) * 1000);
+            res(accessToken);
+          },
+          error_callback: (err) => {
+            const rej = activeReject;
+            activeResolve = null;
+            activeReject = null;
+            inFlightTokenPromise = null;
+            if (rej) {
+              rej(new Error(err?.message || err?.type || "Google sign-in popup was closed or blocked."));
             }
           }
         });
       }
-      tokenClient.requestAccessToken({ prompt: interactive ? "consent" : "" });
+
+      tokenClient.requestAccessToken({ prompt: forceConsent ? "consent" : "" });
     });
+
+    return inFlightTokenPromise;
   }
 
   async function apiFetch(url, options = {}) {
-    const token = await ensureToken(true);
+    const interactive = options.interactive !== false;
+    const fetchOpts = { ...options };
+    delete fetchOpts.interactive;
+
+    const token = await ensureToken(interactive);
     const res = await fetch(url, {
-      ...options,
+      ...fetchOpts,
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
-        ...(options.headers || {})
+        ...(fetchOpts.headers || {})
       }
     });
+    if (res.status === 401 || res.status === 403) {
+      clearToken();
+    }
     if (!res.ok) {
       const txt = await res.text();
       throw new Error(`API ${res.status}: ${txt.slice(0, 180)}`);
@@ -58,29 +120,33 @@
   }
 
   /**
-   * Pulls Google Health API v4 workouts (:list) and daily steps (:dailyRollUp)
-   * for the specified date (YYYY-MM-DD).
+   * Pulls Google Health API v4 daily steps (:dailyRollUp) and workouts (:list)
+   * for the specified local calendar date (YYYY-MM-DD).
    */
-  async function syncHealthForDate(targetDk) {
+  async function syncHealthForDate(targetDk, opts = {}) {
+    const interactive = opts.interactive !== false;
     const base = window.BUJO_CONFIG.HEALTH_BASE_URL;
     const [y, m, d] = targetDk.split("-").map(Number);
+    const nextDk = nextDateStr(targetDk);
+    const [ny, nm, nd] = nextDk.split("-").map(Number);
     const items = [];
 
-    // 1. Daily steps via :dailyRollUp
+    // 1. Daily steps via :dailyRollUp using CivilDateTime closed-open [start, end)
     const stepsBody = {
       range: {
-        start: { year: y, month: m, day: d, hours: 0, minutes: 0, seconds: 0 },
-        end: { year: y, month: m, day: d, hours: 23, minutes: 59, seconds: 59 }
+        start: { date: { year: y, month: m, day: d } },
+        end: { date: { year: ny, month: nm, day: nd } }
       },
       windowSizeDays: 1
     };
     const stepsRes = await apiFetch(`${base}/steps/dataPoints:dailyRollUp`, {
       method: "POST",
-      body: JSON.stringify(stepsBody)
+      body: JSON.stringify(stepsBody),
+      interactive
     });
-    const stepPoints = stepsRes.dailyRollupDataPoints || [];
+    const stepPoints = stepsRes.rollupDataPoints || stepsRes.dailyRollupDataPoints || [];
     stepPoints.forEach((pt) => {
-      const count = Number(pt.steps?.countSum || 0);
+      const count = Number(pt.steps?.countSum ?? pt.countSum ?? 0);
       if (count > 0) {
         items.push({
           id: `gh_steps_${targetDk}`,
@@ -97,24 +163,35 @@
       }
     });
 
-    // 2. Exercise sessions via :list
-    const startIso = `${targetDk}T00:00:00Z`;
-    const endIso = `${targetDk}T23:59:59Z`;
-    const filter = encodeURIComponent(`exercise.interval.start_time >= "${startIso}" AND exercise.interval.start_time <= "${endIso}"`);
-    const exRes = await apiFetch(`${base}/exercise/dataPoints?page_size=25&filter=${filter}`);
+    // 2. Exercise sessions via :list using local civil time [targetDk, nextDk)
+    const filter = encodeURIComponent(
+      `exercise.interval.civil_start_time >= "${targetDk}T00:00:00" AND exercise.interval.civil_start_time < "${nextDk}T00:00:00"`
+    );
+    const exRes = await apiFetch(`${base}/exercise/dataPoints?page_size=25&filter=${filter}`, { interactive });
     const exPoints = exRes.dataPoints || [];
     exPoints.forEach((pt, idx) => {
       const ex = pt.exercise || {};
-      const durSec = Number(ex.activeDuration?.replace("s", "") || 0);
+      const ms = ex.metricsSummary || {};
+      let durSec = Number(String(ex.activeDuration || "").replace("s", "") || 0);
+      if (!durSec && ex.interval?.startTime && ex.interval?.endTime) {
+        const diff = (Date.parse(ex.interval.endTime) - Date.parse(ex.interval.startTime)) / 1000;
+        if (diff > 0) durSec = diff;
+      }
+      const distKm = ms.distanceMillimeters != null
+        ? Number((Number(ms.distanceMillimeters) / 1e6).toFixed(2))
+        : Number(((ex.distance?.meters || 0) / 1000).toFixed(2));
+      const calVal = ms.caloriesKcal ?? ex.energyBurned?.kilocalories ?? 0;
+      const hrVal = ms.averageHeartRateBeatsPerMinute ?? ex.averageHeartRateBpm ?? 0;
+      const stepsVal = Number(ms.steps || 0);
       items.push({
         id: `gh_ex_${pt.name || idx}`,
         externalId: pt.name || `ghealth_ex_${targetDk}_${idx}`,
-        type: ex.exerciseType || ex.displayName || "Exercise Session",
+        type: ex.displayName || ex.exerciseType || "Exercise Session",
         min: Math.round(durSec / 60),
-        cal: Math.round(Number(ex.energyBurned?.kilocalories || 0)),
-        steps: 0,
-        dist: Number(((ex.distance?.meters || 0) / 1000).toFixed(2)),
-        hr: ex.averageHeartRateBpm ? Math.round(Number(ex.averageHeartRateBpm)) : 0,
+        cal: Math.round(Number(calVal || 0)),
+        steps: stepsVal,
+        dist: distKm,
+        hr: hrVal ? Math.round(Number(hrVal)) : 0,
         source: "GOOGLE_HEALTH",
         notes: ex.notes || "Synced from Google Health API"
       });
@@ -126,15 +203,18 @@
   /**
    * Google Drive REST API v3 backup & restore inside private appDataFolder.
    */
-  async function findBackupFileId() {
+  async function findBackupFileId(interactive = true) {
     const q = encodeURIComponent(`name = '${window.BUJO_CONFIG.DRIVE_BACKUP_FILE}' and 'appDataFolder' in parents and trashed = false`);
-    const res = await apiFetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name,modifiedTime)`);
+    const res = await apiFetch(
+      `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime)`,
+      { interactive }
+    );
     return (res.files && res.files.length) ? res.files[0].id : null;
   }
 
-  async function backupToDrive(jsonObj) {
-    const token = await ensureToken(true);
-    const existingId = await findBackupFileId();
+  async function _backupToDriveOnce(jsonObj, interactive = true) {
+    const token = await ensureToken(interactive);
+    const existingId = await findBackupFileId(interactive);
     const metadata = {
       name: window.BUJO_CONFIG.DRIVE_BACKUP_FILE,
       ...(existingId ? {} : { parents: ["appDataFolder"] })
@@ -164,28 +244,36 @@
       },
       body
     });
+    if (res.status === 401 || res.status === 403) clearToken();
     if (!res.ok) throw new Error(`Drive backup failed (${res.status})`);
     return res.json();
   }
 
-  async function restoreFromDrive() {
-    const token = await ensureToken(true);
-    const fileId = await findBackupFileId();
+  function backupToDrive(jsonObj, opts = {}) {
+    const interactive = opts.interactive !== false;
+    const run = backupQueue.then(() => _backupToDriveOnce(jsonObj, interactive));
+    // Keep the queue alive even if one backup fails
+    backupQueue = run.catch(() => {});
+    return run;
+  }
+
+  async function restoreFromDrive(opts = {}) {
+    const interactive = opts.interactive !== false;
+    const token = await ensureToken(interactive);
+    const fileId = await findBackupFileId(interactive);
     if (!fileId) throw new Error("No backup found in Google Drive yet.");
     const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
       headers: { Authorization: `Bearer ${token}` }
     });
+    if (res.status === 401 || res.status === 403) clearToken();
     if (!res.ok) throw new Error(`Drive restore failed (${res.status})`);
     return res.json();
-  }
-
-  function hasActiveToken() {
-    return !!(accessToken && Date.now() < tokenExpiresAt - 60000);
   }
 
   window.BuJoCloud = {
     hasClientId,
     hasActiveToken,
+    clearToken,
     ensureToken,
     syncHealthForDate,
     backupToDrive,
