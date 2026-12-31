@@ -4258,6 +4258,8 @@
         await window.BuJoCloud.backupToDrive(data);
         haptic(15);
         showToast("Saved to your private Google Drive app folder!");
+        // Also pull today's Google Health data right after connecting/backing up
+        await maybeAutoSyncHealth({ force: true, showEmptyToast: true, showErrors: true });
       } catch (err) {
         showToast(`Backup failed: ${err.message}`);
       }
@@ -4277,6 +4279,7 @@
           openBackupModal();
           haptic(15);
           showToast("Restored from Google Drive!");
+          await maybeAutoSyncHealth({ force: true, showEmptyToast: false, showErrors: true });
         } else {
           showToast("Backup format invalid.");
         }
@@ -4289,20 +4292,27 @@
     let __lastAutoHealthSyncMs = 0;
     const AUTO_HEALTH_THROTTLE_MS = 10 * 60 * 1000;
 
-    async function maybeAutoSyncHealth() {
+    async function maybeAutoSyncHealth(opts = {}) {
+      const { force = false, showEmptyToast = false, showErrors = false } = opts;
       if (!window.BuJoCloud || !window.BuJoCloud.hasActiveToken || !window.BuJoCloud.hasActiveToken()) return;
       if (ui.syncingHabitId) return;
       const nowMs = Date.now();
-      if (nowMs - __lastAutoHealthSyncMs < AUTO_HEALTH_THROTTLE_MS) return;
+      if (!force && nowMs - __lastAutoHealthSyncMs < AUTO_HEALTH_THROTTLE_MS) return;
       const linkedHabits = (data.habits || []).filter((h) => !h.archived && h.healthLinked && h.type === "DETAILED");
-      if (!linkedHabits.length) return;
+      if (!linkedHabits.length) {
+        if (showEmptyToast) showToast("Link a Detailed habit to Google Health to auto-sync.");
+        return;
+      }
 
       __lastAutoHealthSyncMs = nowMs;
       const d = new Date();
       const todayDk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       try {
         const pulled = await window.BuJoCloud.syncHealthForDate(todayDk);
-        if (!pulled || !pulled.length) return;
+        if (!pulled || !pulled.length) {
+          if (showEmptyToast) showToast("Drive backed up — no Google Health records found for today.");
+          return;
+        }
         let totalAdded = 0;
         linkedHabits.forEach((habit) => {
           data.logs[habit.id] = data.logs[habit.id] || {};
@@ -4320,10 +4330,13 @@
         if (totalAdded > 0) {
           saveData();
           render();
-          showToast(`Auto-synced ${totalAdded} Health entr${totalAdded === 1 ? "y" : "ies"}`);
+          showToast(`Synced ${totalAdded} Google Health entr${totalAdded === 1 ? "y" : "ies"}!`);
+        } else if (showEmptyToast) {
+          showToast("Google Health is already up to date for today.");
         }
       } catch (err) {
         console.warn("Auto Health sync failed:", err);
+        if (showErrors) showToast(`Health sync error: ${err.message}`);
       }
     }
 
