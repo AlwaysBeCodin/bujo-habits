@@ -1,25 +1,35 @@
 (function () {
-  let tokenClient = null;
-  let accessToken = null;
-  let tokenExpiresAt = 0;
-  let needsConsent = false;
-  let inFlightTokenPromise = null;
-  let activeResolve = null;
-  let activeReject = null;
+  const HEALTH_SCOPE = "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly";
+  const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
+
+  // Google Health API v4 rejects tokens that mix non-Health scopes (e.g. drive.appdata)
+  // with "request contains disallowed oauth scopes", so each service gets its own isolated token.
+  const clients = {
+    health: { scope: HEALTH_SCOPE, tokenClient: null, accessToken: null, expiresAt: 0, needsConsent: false, inFlight: null, resolve: null, reject: null },
+    drive:  { scope: DRIVE_SCOPE,  tokenClient: null, accessToken: null, expiresAt: 0, needsConsent: false, inFlight: null, resolve: null, reject: null }
+  };
+
   let backupQueue = Promise.resolve();
 
   function hasClientId() {
     return !!(window.BUJO_CONFIG && window.BUJO_CONFIG.GOOGLE_CLIENT_ID && window.BUJO_CONFIG.GOOGLE_CLIENT_ID.trim());
   }
 
-  function hasActiveToken() {
-    return !!(accessToken && Date.now() < tokenExpiresAt - 60000);
+  function hasActiveToken(kind) {
+    if (kind && clients[kind]) {
+      const c = clients[kind];
+      return !!(c.accessToken && Date.now() < c.expiresAt - 60000);
+    }
+    return hasActiveToken("health") || hasActiveToken("drive");
   }
 
-  function clearToken(requireConsent = false) {
-    accessToken = null;
-    tokenExpiresAt = 0;
-    if (requireConsent) needsConsent = true;
+  function clearToken(kind = null, requireConsent = false) {
+    const keys = kind && clients[kind] ? [kind] : Object.keys(clients);
+    keys.forEach((k) => {
+      clients[k].accessToken = null;
+      clients[k].expiresAt = 0;
+      if (requireConsent) clients[k].needsConsent = true;
+    });
   }
 
   function formatApiError(status, txt) {
@@ -39,13 +49,14 @@
     return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
   }
 
-  function ensureToken(interactive = true, forceConsent = false) {
+  function ensureToken(interactive = true, kind = "health", forceConsent = false) {
     if (!hasClientId()) {
       return Promise.reject(new Error("NO_CLIENT_ID"));
     }
-    const wantConsent = forceConsent || needsConsent;
-    if (hasActiveToken() && !wantConsent) {
-      return Promise.resolve(accessToken);
+    const c = clients[kind] || clients.health;
+    const wantConsent = forceConsent || c.needsConsent;
+    if (hasActiveToken(kind) && !wantConsent) {
+      return Promise.resolve(c.accessToken);
     }
     if (!interactive) {
       return Promise.reject(new Error("TOKEN_EXPIRED"));
@@ -53,50 +64,52 @@
     if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
       return Promise.reject(new Error("Google Sign-In script not loaded yet. Check your connection."));
     }
-    if (inFlightTokenPromise) {
-      return inFlightTokenPromise;
+    if (c.inFlight) {
+      return c.inFlight;
     }
 
-    inFlightTokenPromise = new Promise((resolve, reject) => {
-      activeResolve = resolve;
-      activeReject = reject;
+    c.inFlight = new Promise((resolve, reject) => {
+      c.resolve = resolve;
+      c.reject = reject;
 
-      if (!tokenClient) {
-        // NOTE: Intentionally omit include_granted_scopes to avoid mixing legacy Fit scopes
-        // with new Google Health API scopes.
-        tokenClient = window.google.accounts.oauth2.initTokenClient({
+      if (!c.tokenClient) {
+        // NOTE: Keep include_granted_scopes false so Health and Drive tokens stay strictly isolated.
+        c.tokenClient = window.google.accounts.oauth2.initTokenClient({
           client_id: window.BUJO_CONFIG.GOOGLE_CLIENT_ID.trim(),
-          scope: window.BUJO_CONFIG.SCOPES,
+          scope: c.scope,
           include_granted_scopes: false,
           callback: (resp) => {
-            const res = activeResolve;
-            const rej = activeReject;
-            activeResolve = null;
-            activeReject = null;
-            inFlightTokenPromise = null;
+            const res = c.resolve;
+            const rej = c.reject;
+            c.resolve = null;
+            c.reject = null;
+            c.inFlight = null;
             if (!res || !rej) return;
 
             if (resp.error) {
               return rej(new Error(resp.error_description || resp.error));
             }
-            const requiredScopes = window.BUJO_CONFIG.SCOPES.split(/\s+/).filter(Boolean);
-            const hasAll = typeof window.google.accounts.oauth2.hasGrantedAllScopes === "function"
-              ? window.google.accounts.oauth2.hasGrantedAllScopes(resp, ...requiredScopes)
+            const hasScope = typeof window.google.accounts.oauth2.hasGrantedAllScopes === "function"
+              ? window.google.accounts.oauth2.hasGrantedAllScopes(resp, c.scope)
               : true;
-            if (!hasAll) {
-              clearToken(true);
-              return rej(new Error("Please check BOTH Google Health and Google Drive boxes on the sign-in screen."));
+            if (!hasScope) {
+              clearToken(kind, true);
+              return rej(new Error(
+                kind === "health"
+                  ? "Please allow Google Health permission on the sign-in screen."
+                  : "Please allow Google Drive app folder permission on the sign-in screen."
+              ));
             }
-            needsConsent = false;
-            accessToken = resp.access_token;
-            tokenExpiresAt = Date.now() + (Number(resp.expires_in || 3600) * 1000);
-            res(accessToken);
+            c.needsConsent = false;
+            c.accessToken = resp.access_token;
+            c.expiresAt = Date.now() + (Number(resp.expires_in || 3600) * 1000);
+            res(c.accessToken);
           },
           error_callback: (err) => {
-            const rej = activeReject;
-            activeResolve = null;
-            activeReject = null;
-            inFlightTokenPromise = null;
+            const rej = c.reject;
+            c.resolve = null;
+            c.reject = null;
+            c.inFlight = null;
             if (rej) {
               rej(new Error(err?.message || err?.type || "Google sign-in popup was closed or blocked."));
             }
@@ -104,18 +117,20 @@
         });
       }
 
-      tokenClient.requestAccessToken({ prompt: wantConsent ? "consent" : "" });
+      c.tokenClient.requestAccessToken({ prompt: wantConsent ? "consent" : "" });
     });
 
-    return inFlightTokenPromise;
+    return c.inFlight;
   }
 
   async function apiFetch(url, options = {}) {
     const interactive = options.interactive !== false;
+    const kind = options.kind || "health";
     const fetchOpts = { ...options };
     delete fetchOpts.interactive;
+    delete fetchOpts.kind;
 
-    const token = await ensureToken(interactive);
+    const token = await ensureToken(interactive, kind);
     const res = await fetch(url, {
       ...fetchOpts,
       headers: {
@@ -125,9 +140,9 @@
       }
     });
     if (res.status === 401) {
-      clearToken(false);
+      clearToken(kind, false);
     } else if (res.status === 403) {
-      clearToken(true);
+      clearToken(kind, true);
     }
     if (!res.ok) {
       const txt = await res.text();
@@ -159,7 +174,8 @@
     const stepsRes = await apiFetch(`${base}/steps/dataPoints:dailyRollUp`, {
       method: "POST",
       body: JSON.stringify(stepsBody),
-      interactive
+      interactive,
+      kind: "health"
     });
     const stepPoints = stepsRes.rollupDataPoints || stepsRes.dailyRollupDataPoints || [];
     stepPoints.forEach((pt) => {
@@ -184,7 +200,10 @@
     const filter = encodeURIComponent(
       `exercise.interval.civil_start_time >= "${targetDk}T00:00:00" AND exercise.interval.civil_start_time < "${nextDk}T00:00:00"`
     );
-    const exRes = await apiFetch(`${base}/exercise/dataPoints?page_size=25&filter=${filter}`, { interactive });
+    const exRes = await apiFetch(`${base}/exercise/dataPoints?page_size=25&filter=${filter}`, {
+      interactive,
+      kind: "health"
+    });
     const exPoints = exRes.dataPoints || [];
     exPoints.forEach((pt, idx) => {
       const ex = pt.exercise || {};
@@ -224,13 +243,13 @@
     const q = encodeURIComponent(`name = '${window.BUJO_CONFIG.DRIVE_BACKUP_FILE}' and 'appDataFolder' in parents and trashed = false`);
     const res = await apiFetch(
       `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime)`,
-      { interactive }
+      { interactive, kind: "drive" }
     );
     return (res.files && res.files.length) ? res.files[0].id : null;
   }
 
   async function _backupToDriveOnce(jsonObj, interactive = true) {
-    const token = await ensureToken(interactive);
+    const token = await ensureToken(interactive, "drive");
     const existingId = await findBackupFileId(interactive);
     const metadata = {
       name: window.BUJO_CONFIG.DRIVE_BACKUP_FILE,
@@ -261,29 +280,36 @@
       },
       body
     });
-    if (res.status === 401 || res.status === 403) clearToken();
-    if (!res.ok) throw new Error(`Drive backup failed (${res.status})`);
+    if (res.status === 401) clearToken("drive", false);
+    else if (res.status === 403) clearToken("drive", true);
+    if (!res.ok) {
+      const txt = await res.text();
+      throw new Error(formatApiError(res.status, txt));
+    }
     return res.json();
   }
 
   function backupToDrive(jsonObj, opts = {}) {
     const interactive = opts.interactive !== false;
     const run = backupQueue.then(() => _backupToDriveOnce(jsonObj, interactive));
-    // Keep the queue alive even if one backup fails
     backupQueue = run.catch(() => {});
     return run;
   }
 
   async function restoreFromDrive(opts = {}) {
     const interactive = opts.interactive !== false;
-    const token = await ensureToken(interactive);
+    const token = await ensureToken(interactive, "drive");
     const fileId = await findBackupFileId(interactive);
     if (!fileId) throw new Error("No backup found in Google Drive yet.");
     const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
       headers: { Authorization: `Bearer ${token}` }
     });
-    if (res.status === 401 || res.status === 403) clearToken();
-    if (!res.ok) throw new Error(`Drive restore failed (${res.status})`);
+    if (res.status === 401) clearToken("drive", false);
+    else if (res.status === 403) clearToken("drive", true);
+    if (!res.ok) {
+      const txt = await res.text();
+      throw new Error(formatApiError(res.status, txt));
+    }
     return res.json();
   }
 

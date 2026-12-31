@@ -2374,10 +2374,10 @@
 
     let __autoBackupTimer = null;
     function scheduleAutoDriveBackup() {
-      if (!window.BuJoCloud || !window.BuJoCloud.hasActiveToken || !window.BuJoCloud.hasActiveToken()) return;
+      if (!window.BuJoCloud || !window.BuJoCloud.hasActiveToken || !window.BuJoCloud.hasActiveToken("drive")) return;
       clearTimeout(__autoBackupTimer);
       __autoBackupTimer = setTimeout(async () => {
-        if (!window.BuJoCloud || !window.BuJoCloud.hasActiveToken()) return;
+        if (!window.BuJoCloud || !window.BuJoCloud.hasActiveToken("drive")) return;
         try {
           await window.BuJoCloud.backupToDrive(data, { interactive: false });
           showToast("Auto-backed up to Drive");
@@ -4334,7 +4334,7 @@
 
     async function maybeAutoSyncHealth(opts = {}) {
       const { force = false, showEmptyToast = false, showErrors = false, interactive = false } = opts;
-      if (!window.BuJoCloud || !window.BuJoCloud.hasActiveToken || !window.BuJoCloud.hasActiveToken()) return;
+      if (!window.BuJoCloud || !window.BuJoCloud.hasActiveToken || !window.BuJoCloud.hasActiveToken("health")) return;
       if (ui.syncingHabitId) return;
       const nowMs = Date.now();
       if (!force && nowMs - __lastAutoHealthSyncMs < AUTO_HEALTH_THROTTLE_MS) return;
