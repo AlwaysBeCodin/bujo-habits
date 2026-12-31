@@ -249,8 +249,8 @@
   }
 
   /**
-   * Pulls Google Health API v4 daily steps (:dailyRollUp) and workouts (:list)
-   * across [startDk, endDk] inclusive in 2 API calls, returning { [dk]: items[] }.
+   * Pulls Google Health API v4 daily rollups (steps, distance, active-energy-burned)
+   * and paginated workouts (:list, 25/page) across [startDk, endDk] inclusive.
    */
   async function syncHealthRange(startDk, endDk, opts = {}) {
     const interactive = opts.interactive !== false;
@@ -259,6 +259,15 @@
     const afterEndDk = nextDateStr(endDk);
     const [ey, em, ed] = afterEndDk.split("-").map(Number);
     const byDate = {};
+    const dailyByDate = {};
+
+    const ensureDaily = (dk) => {
+      if (!dk) return null;
+      if (!dailyByDate[dk]) {
+        dailyByDate[dk] = { steps: 0, dist: 0, cal: 0, hasSteps: false, hasDist: false, hasCal: false };
+      }
+      return dailyByDate[dk];
+    };
 
     const push = (dk, item) => {
       if (!dk) return;
@@ -266,79 +275,145 @@
       byDate[dk].push(item);
     };
 
-    // 1. Daily steps across entire range
-    const stepsBody = {
+    const rollupRangeBody = {
       range: {
         start: { date: { year: sy, month: sm, day: sd } },
         end: { date: { year: ey, month: em, day: ed } }
       },
       windowSizeDays: 1
     };
+
+    // 1. Daily steps rollup (up to 90 days)
     const stepsRes = await apiFetch(`${base}/steps/dataPoints:dailyRollUp`, {
       method: "POST",
-      body: JSON.stringify(stepsBody),
+      body: JSON.stringify(rollupRangeBody),
       interactive,
       kind: "health"
     });
-    const stepPoints = stepsRes.rollupDataPoints || stepsRes.dailyRollupDataPoints || [];
-    stepPoints.forEach((pt) => {
+    (stepsRes.rollupDataPoints || stepsRes.dailyRollupDataPoints || []).forEach((pt) => {
       const count = Number(pt.steps?.countSum ?? pt.countSum ?? 0);
       const dk = extractCivilDateKey(pt.civilStartTime || pt.startTime || pt.interval?.civilStartTime || pt.interval?.startTime, "");
-      if (count > 0) {
+      if (dk && count > 0) {
+        const d = ensureDaily(dk);
+        d.steps = count;
+        d.hasSteps = true;
+      }
+    });
+
+    // 2. Daily distance rollup (up to 90 days) — non-fatal if unavailable
+    try {
+      const distRes = await apiFetch(`${base}/distance/dataPoints:dailyRollUp`, {
+        method: "POST",
+        body: JSON.stringify(rollupRangeBody),
+        interactive: false,
+        kind: "health"
+      });
+      (distRes.rollupDataPoints || distRes.dailyRollupDataPoints || []).forEach((pt) => {
+        const mm = Number(pt.distance?.millimetersSum ?? 0);
+        const meters = mm > 0 ? mm / 1000 : Number(pt.distance?.metersSum ?? 0);
+        const dk = extractCivilDateKey(pt.civilStartTime || pt.startTime || pt.interval?.civilStartTime || pt.interval?.startTime, "");
+        if (dk && meters > 0) {
+          const d = ensureDaily(dk);
+          d.dist = Number((meters / 1000).toFixed(2));
+          d.hasDist = true;
+        }
+      });
+    } catch (err) {
+      console.warn("Daily distance rollup skipped:", err);
+    }
+
+    // 3. Daily active energy burned rollup — non-fatal if unavailable
+    try {
+      const calRes = await apiFetch(`${base}/active-energy-burned/dataPoints:dailyRollUp`, {
+        method: "POST",
+        body: JSON.stringify(rollupRangeBody),
+        interactive: false,
+        kind: "health"
+      });
+      (calRes.rollupDataPoints || calRes.dailyRollupDataPoints || []).forEach((pt) => {
+        const kcal = Number(pt.activeEnergyBurned?.kcalSum ?? 0);
+        const dk = extractCivilDateKey(pt.civilStartTime || pt.startTime || pt.interval?.civilStartTime || pt.interval?.startTime, "");
+        if (dk && kcal > 0) {
+          const d = ensureDaily(dk);
+          d.cal = Math.round(kcal);
+          d.hasCal = true;
+        }
+      });
+    } catch (err) {
+      console.warn("Daily active calories rollup skipped:", err);
+    }
+
+    // Emit one daily summary row per day that has rollup data
+    Object.keys(dailyByDate).forEach((dk) => {
+      const d = dailyByDate[dk];
+      if (d.steps > 0 || d.dist > 0 || d.cal > 0) {
         push(dk, {
           id: `gh_steps_${dk}`,
           externalId: `ghealth_rollup_steps_${dk}`,
-          type: "Daily Steps (Google Health)",
+          type: "Daily Activity (Google Health)",
           min: 0,
-          cal: 0,
-          steps: count,
-          dist: 0,
+          cal: d.cal,
+          steps: d.steps,
+          dist: d.dist,
           hr: 0,
           source: "GOOGLE_HEALTH",
-          notes: "Synced from Google Health API"
+          notes: "Daily rollup from Google Health API"
         });
       }
     });
 
-    // 2. Exercise sessions across entire range
+    // 4. Exercise sessions across entire range (paginated, 25/page max in v4)
     const filter = encodeURIComponent(
       `exercise.interval.civil_start_time >= "${startDk}T00:00:00" AND exercise.interval.civil_start_time < "${afterEndDk}T00:00:00"`
     );
-    const exRes = await apiFetch(`${base}/exercise/dataPoints?page_size=100&filter=${filter}`, {
-      interactive,
-      kind: "health"
-    });
-    const exPoints = exRes.dataPoints || [];
-    exPoints.forEach((pt, idx) => {
-      const ex = pt.exercise || {};
-      const ms = ex.metricsSummary || {};
-      const dk = extractCivilDateKey(ex.interval?.civilStartTime || pt.civilStartTime || ex.interval?.startTime, "");
-      if (!dk) return;
-      let durSec = Number(String(ex.activeDuration || "").replace("s", "") || 0);
-      if (!durSec && ex.interval?.startTime && ex.interval?.endTime) {
-        const diff = (Date.parse(ex.interval.endTime) - Date.parse(ex.interval.startTime)) / 1000;
-        if (diff > 0) durSec = diff;
-      }
-      const distKm = ms.distanceMillimeters != null
-        ? Number((Number(ms.distanceMillimeters) / 1e6).toFixed(2))
-        : Number(((ex.distance?.meters || 0) / 1000).toFixed(2));
-      const calVal = ms.caloriesKcal ?? ex.energyBurned?.kilocalories ?? 0;
-      const hrVal = ms.averageHeartRateBeatsPerMinute ?? ex.averageHeartRateBpm ?? 0;
-      const workoutSteps = Number(ms.steps || 0);
-      const exNote = [ex.notes, workoutSteps > 0 ? `${workoutSteps.toLocaleString()} steps in workout` : ""].filter(Boolean).join(" • ") || "Synced from Google Health API";
-      push(dk, {
-        id: `gh_ex_${pt.name || `${dk}_${idx}`}`,
-        externalId: pt.name || `ghealth_ex_${dk}_${idx}`,
-        type: ex.displayName || ex.exerciseType || "Exercise Session",
-        min: Math.round(durSec / 60),
-        cal: Math.round(Number(calVal || 0)),
-        steps: 0, // Daily rollup already includes workout steps — avoid double-counting
-        dist: distKm,
-        hr: hrVal ? Math.round(Number(hrVal)) : 0,
-        source: "GOOGLE_HEALTH",
-        notes: exNote
+    let pageToken = "";
+    let exIdx = 0;
+    for (let page = 0; page < 10; page++) {
+      const qs = `page_size=25&filter=${filter}${pageToken ? `&page_token=${encodeURIComponent(pageToken)}` : ""}`;
+      const exRes = await apiFetch(`${base}/exercise/dataPoints?${qs}`, {
+        interactive: false,
+        kind: "health"
       });
-    });
+      const exPoints = exRes.dataPoints || [];
+      exPoints.forEach((pt) => {
+        const ex = pt.exercise || {};
+        const ms = ex.metricsSummary || {};
+        const dk = extractCivilDateKey(ex.interval?.civilStartTime || pt.civilStartTime || ex.interval?.startTime, "");
+        if (!dk) return;
+        const dRollup = dailyByDate[dk];
+        let durSec = Number(String(ex.activeDuration || "").replace("s", "") || 0);
+        if (!durSec && ex.interval?.startTime && ex.interval?.endTime) {
+          const diff = (Date.parse(ex.interval.endTime) - Date.parse(ex.interval.startTime)) / 1000;
+          if (diff > 0) durSec = diff;
+        }
+        const distKm = ms.distanceMillimeters != null
+          ? Number((Number(ms.distanceMillimeters) / 1e6).toFixed(2))
+          : Number(((ex.distance?.meters || 0) / 1000).toFixed(2));
+        const calVal = Math.round(Number(ms.caloriesKcal ?? ex.energyBurned?.kilocalories ?? 0));
+        const hrVal = ms.averageHeartRateBeatsPerMinute ?? ex.averageHeartRateBpm ?? 0;
+        const workoutSteps = Number(ms.steps || 0);
+        const notesParts = [];
+        if (ex.notes) notesParts.push(ex.notes);
+        if (workoutSteps > 0) notesParts.push(`${workoutSteps.toLocaleString()} steps`);
+        if (dRollup?.hasDist && distKm > 0) notesParts.push(`${distKm} km`);
+        if (dRollup?.hasCal && calVal > 0) notesParts.push(`${calVal} kcal`);
+        push(dk, {
+          id: `gh_ex_${pt.name || `${dk}_${exIdx}`}`,
+          externalId: pt.name || `ghealth_ex_${dk}_${exIdx}`,
+          type: ex.displayName || ex.exerciseType || "Exercise Session",
+          min: Math.round(durSec / 60),
+          cal: dRollup?.hasCal ? 0 : calVal,
+          steps: 0, // Daily rollup already includes workout steps — avoid double-counting
+          dist: dRollup?.hasDist ? 0 : distKm,
+          hr: hrVal ? Math.round(Number(hrVal)) : 0,
+          source: "GOOGLE_HEALTH",
+          notes: notesParts.join(" • ") || "Synced from Google Health API"
+        });
+        exIdx++;
+      });
+      pageToken = exRes.nextPageToken || "";
+      if (!pageToken || !exPoints.length) break;
+    }
 
     return byDate;
   }
