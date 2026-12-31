@@ -1997,7 +1997,7 @@
         <strong>How Live Health & Drive Backup work:</strong> Each phone signs in with its own Google Account to sync Fitbit Edge / Air data via the Google Health API (<code>v4</code>) and back up privately to Google Drive.
       </div>
       <button class="btn-secondary" id="openHelpFromSettingsBtn" style="margin-top:12px;border-color:rgba(230,169,138,0.4);">? Open Help & App Guide</button>
-      <button class="btn-secondary btn-danger" id="resetSampleBtn" style="margin-top:8px;">Reset to Sample Data</button>
+      <button class="btn-secondary btn-danger" id="resetSampleBtn" style="margin-top:8px;">Clear All Local Data</button>
       <button class="btn-secondary" id="closeBackupBtn">Done</button>
     </div>
   </div>
@@ -2234,90 +2234,18 @@
     }
 
     function createSeedData() {
-      const y = today.getFullYear();
-      const m = today.getMonth();
-      const maxD = today.getDate();
-      const entries = {};
-      const logs = {};
-
-      const h1 = {
-        id: "h_chalisa",
-        title: "Hanuman Chalisa",
-        type: "YES_NO",
-        color: "#86B89A",
-        icon: "🪷",
-        schedule: [1, 2, 3, 4, 5, 6, 7],
-        healthLinked: false,
-        theme: "spiritual",
-        archived: false
-      };
-      const h2 = {
-        id: "h_exercise",
-        title: "Exercise",
-        type: "DETAILED",
-        color: "#7AA2C4",
-        icon: "🏃",
-        schedule: [1, 2, 3, 4, 5],
-        healthLinked: true,
-        theme: "fitness",
-        archived: false
-      };
-
-      entries[h1.id] = {};
-      entries[h2.id] = {};
-      logs[h2.id] = {};
-
-      for (let d = 1; d <= maxD; d++) {
-        const dk = dateKey(y, m, d);
-        if (d === maxD) continue;
-        entries[h1.id][dk] = (d % 9 === 0) ? "MISSED" : "DONE";
-        const dow = isoDow(y, m, d);
-        if (!h2.schedule.includes(dow)) {
-          entries[h2.id][dk] = "REST";
-        } else if (d % 7 === 0) {
-          entries[h2.id][dk] = "MISSED";
-        } else {
-          entries[h2.id][dk] = "DONE";
-          logs[h2.id][dk] = [{
-            id: `l_steps_${d}`,
-            externalId: `demo_steps_${dk}`,
-            type: "Daily Steps",
-            min: 0,
-            cal: 310,
-            steps: 9800 + (d * 137) % 2400,
-            dist: 7.2,
-            hr: 0,
-            source: "GOOGLE_HEALTH",
-            notes: ""
-          }];
-          if (d % 2 === 0) {
-            logs[h2.id][dk].push({
-              id: `l_str_${d}`,
-              externalId: `demo_workout_${dk}`,
-              type: "Strength Training",
-              min: 45,
-              cal: 285,
-              steps: 0,
-              dist: 0,
-              hr: 128,
-              source: "MANUAL",
-              notes: d % 4 === 0 ? "Lower body compound lifts" : "Upper body push/pull"
-            });
-          }
-        }
-      }
-
       return {
-        habits: [h1, h2],
-        entries,
-        logs,
+        habits: [],
+        entries: {},
+        logs: {},
         notes: {},
         events: [],
         metrics: { weight: {} },
         settings: {
           haptics: true,
           reminderEnabled: true,
-          reminderTime: "20:30"
+          reminderTime: "20:30",
+          weightUnit: "lb"
         }
       };
     }
@@ -2331,6 +2259,25 @@
       obj.events = Array.isArray(obj.events) ? obj.events : [];
       obj.metrics = (obj.metrics && typeof obj.metrics === "object") ? obj.metrics : { weight: {} };
       obj.metrics.weight = (obj.metrics.weight && typeof obj.metrics.weight === "object") ? obj.metrics.weight : {};
+      // Purge any legacy demo_* sample log entries so only real data remains
+      Object.keys(obj.logs).forEach((hid) => {
+        const hLogs = obj.logs[hid];
+        if (!hLogs || typeof hLogs !== "object") return;
+        Object.keys(hLogs).forEach((dk) => {
+          const arr = Array.isArray(hLogs[dk]) ? hLogs[dk] : [];
+          const hadDemo = arr.some((l) => l && l.externalId && String(l.externalId).startsWith("demo_"));
+          if (!hadDemo) return;
+          const cleaned = arr.filter((l) => !(l && l.externalId && String(l.externalId).startsWith("demo_")));
+          if (cleaned.length > 0) {
+            hLogs[dk] = cleaned;
+          } else {
+            delete hLogs[dk];
+            if (obj.entries[hid] && obj.entries[hid][dk] === "DONE") {
+              delete obj.entries[hid][dk];
+            }
+          }
+        });
+      });
       obj.settings = Object.assign({
         haptics: true,
         reminderEnabled: true,
@@ -4211,13 +4158,13 @@
       reader.readAsText(file);
     });
     document.getElementById("resetSampleBtn").addEventListener("click", () => {
-      if (!confirm("Reset all local habits and logs to sample data? (This will not overwrite your Google Drive backup.)")) return;
+      if (!confirm("Clear all local habits, logs, notes, and events? (This will not overwrite your Google Drive backup.)")) return;
       clearTimeout(__autoBackupTimer);
       data = createSeedData();
       ui.selectedHabitId = null;
       saveData(true);
       document.getElementById("backupModal").classList.remove("open");
-      render(); showToast("Sample data restored");
+      render(); showToast("All local data cleared");
     });
 
     // Bottom Tabs
