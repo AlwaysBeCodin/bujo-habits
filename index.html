@@ -20,6 +20,7 @@
       --bg: #18181B;
       --dot: #2E2E34;
       --surface: #222227;
+      --surface-glass: rgba(34, 34, 39, 0.88);
       --elevated: #2A2A31;
       --border: #34343B;
       --text: #F4F4F5;
@@ -31,6 +32,8 @@
       --amber: #D9B46A;
       --lavender: #A89CC8;
       --coral: #D47B7B;
+      --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
@@ -53,7 +56,7 @@
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-family: var(--sans);
       display: block;
     }
 
@@ -77,7 +80,7 @@
       max-width: 480px;
       margin: 0 auto;
       min-height: 100%;
-      padding: calc(8px + var(--safe-top)) 14px calc(136px + var(--safe-bottom));
+      padding: calc(6px + var(--safe-top)) 14px calc(136px + var(--safe-bottom));
       position: relative;
       z-index: 1;
     }
@@ -117,9 +120,9 @@
       position: sticky;
       top: 0;
       z-index: 15;
-      background: rgba(24, 24, 27, 0.94);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      background: rgba(24, 24, 27, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       margin: 0 -14px 12px;
       padding: calc(8px + var(--safe-top)) 14px 10px;
       border-bottom: 1px solid rgba(52, 52, 59, 0.55);
@@ -133,21 +136,35 @@
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
     }
-    .brand { display: flex; align-items: center; gap: 8px; }
-    .brand h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
-    .brand-badge {
-      font-size: 10px;
+    .brand { display: flex; align-items: center; gap: 9px; cursor: pointer; }
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(230, 169, 138, 0.32);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .brand-text h1 {
+      font-family: var(--serif);
+      font-size: 19px;
       font-weight: 600;
-      color: var(--peach);
-      background: rgba(230, 169, 138, 0.14);
-      border: 1px solid rgba(230, 169, 138, 0.35);
-      padding: 2px 7px;
-      border-radius: 99px;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
+      letter-spacing: -0.2px;
+      line-height: 1.05;
+      color: var(--text);
     }
+    .brand-sub {
+      font-size: 10px;
+      color: var(--peach);
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-top: 1px;
+    }
+
     .pill-btn {
       border: 1px solid var(--border);
       background: var(--surface);
@@ -157,6 +174,9 @@
       padding: 7px 12px;
       border-radius: 99px;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
     .pill-btn.active {
       color: var(--bg);
@@ -174,8 +194,124 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      flex-shrink: 0;
+      font-size: 15px;
     }
-    .icon-btn:active { transform: scale(0.93); }
+    .icon-btn:active { transform: scale(0.92); }
+    .close-x-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .close-x-btn:hover, .close-x-btn:active {
+      border-color: var(--peach);
+      color: var(--text);
+    }
+
+    /* Hero / Index Home Card */
+    .hero-card {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(230, 169, 138, 0.25);
+      background-color: #161619;
+      background-image: linear-gradient(100deg, rgba(22, 22, 25, 0.94) 0%, rgba(22, 22, 25, 0.78) 52%, rgba(22, 22, 25, 0.25) 100%), url('./art/hero.jpg');
+      background-size: cover;
+      background-position: right center;
+      padding: 18px 16px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+    }
+    .hero-left { min-width: 0; flex: 1; }
+    .hero-season-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: var(--amber);
+      background: rgba(217, 180, 106, 0.14);
+      border: 1px solid rgba(217, 180, 106, 0.32);
+      padding: 3px 9px;
+      border-radius: 99px;
+      margin-bottom: 8px;
+    }
+    .hero-greeting {
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.15;
+    }
+    .hero-date {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .hero-link-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid rgba(244, 244, 245, 0.2);
+      background: rgba(24, 24, 27, 0.72);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 99px;
+      cursor: pointer;
+    }
+    .hero-ring-wrap {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(24, 24, 27, 0.65);
+      border-radius: 50%;
+      backdrop-filter: blur(4px);
+    }
+    .hero-ring-label {
+      position: absolute;
+      text-align: center;
+      line-height: 1.05;
+    }
+    .hero-ring-num {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .hero-ring-sub {
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
 
     /* Bottom Tab Bar */
     .bottom-nav {
@@ -227,7 +363,7 @@
       border: 1px solid var(--border);
       padding: 4px;
       border-radius: 20px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .tab-btn {
       touch-action: pan-y;
@@ -278,18 +414,52 @@
       color: var(--text);
     }
 
-    /* Seasonal Doodle Banner */
-    .doodle-banner {
-      width: 100%;
-      border-radius: 18px;
+    /* Seasonal Doodle Banner Frame */
+    .seasonal-frame {
+      position: relative;
+      border-radius: 20px;
       overflow: hidden;
       border: 1px solid var(--border);
       background: var(--bg);
       margin-bottom: 10px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.26);
+    }
+    .doodle-banner {
+      width: 100%;
       display: block;
       aspect-ratio: 21 / 8;
       object-fit: cover;
       object-position: center;
+    }
+    .seasonal-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(24, 24, 27, 0.05) 35%, rgba(24, 24, 27, 0.82) 100%);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 10px 12px;
+      pointer-events: none;
+    }
+    .seasonal-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text);
+      background: rgba(24, 24, 27, 0.72);
+      border: 1px solid rgba(244, 244, 245, 0.18);
+      padding: 3px 9px;
+      border-radius: 99px;
+      backdrop-filter: blur(6px);
+    }
+    .seasonal-month-label {
+      font-family: var(--serif);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
     }
 
     /* Section Header */
@@ -300,26 +470,40 @@
       margin: 14px 2px 8px;
     }
     .section-title {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.7px;
+      letter-spacing: 0.75px;
       text-transform: uppercase;
       color: var(--muted);
     }
 
-    /* Compact Habit Rows (Habits Tab) */
+    /* Thematic Habit Rows (Habits Tab) */
     .habit-row {
+      position: relative;
       display: flex;
       align-items: center;
       gap: 10px;
-      background: var(--surface);
+      background-color: var(--surface);
+      background-size: cover;
+      background-position: right center;
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 12px 12px;
-      margin-bottom: 9px;
+      margin-bottom: 10px;
       cursor: pointer;
       touch-action: pan-y;
+      overflow: hidden;
       transition: transform 0.08s ease, border-color 0.15s ease;
+    }
+    .habit-row::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      bottom: 10px;
+      width: 3px;
+      border-radius: 99px;
+      background: var(--accent, var(--peach));
     }
     .habit-row:active { transform: scale(0.99); }
     .habit-row.dragging {
@@ -339,12 +523,16 @@
       justify-content: center;
       font-size: 19px;
       flex-shrink: 0;
-      background: var(--elevated);
+      background: rgba(24, 24, 27, 0.78);
       border: 1px solid var(--border);
+      position: relative;
+      z-index: 1;
     }
     .habit-row-body {
       flex: 1;
       min-width: 0;
+      position: relative;
+      z-index: 1;
     }
     .habit-row-title {
       font-size: 15px;
@@ -353,28 +541,44 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-    }
-    .habit-row-sub {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 2px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
     }
     .habit-row-actions {
       display: flex;
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
+      position: relative;
+      z-index: 1;
     }
+
+    /* Thematic Habit Detail Header Card */
+    .habit-hero-card {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      background-size: cover;
+      background-position: right center;
+      padding: 16px 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    .habit-hero-title {
+      font-family: var(--serif);
+      font-size: 21px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.15;
+    }
+
     .check-btn {
       width: 38px;
       height: 38px;
       border-radius: 50%;
-      border: 1.8px solid var(--border);
-      background: var(--bg);
+      border: 1.8px solid rgba(244, 244, 245, 0.25);
+      background: rgba(24, 24, 27, 0.78);
       color: var(--muted);
       font-size: 16px;
       font-weight: 700;
@@ -385,14 +589,14 @@
     }
     .check-btn:active { transform: scale(0.9); }
     .check-btn.done { color: #18181B; border-color: transparent; }
-    .check-btn.freeze { background: rgba(168, 156, 200, 0.25); border-color: var(--lavender); color: var(--text); font-size: 14px; }
-    .check-btn.partial { background: rgba(217, 180, 106, 0.25); border-color: var(--amber); color: var(--amber); font-size: 13px; }
+    .check-btn.freeze { background: rgba(168, 156, 200, 0.28); border-color: var(--lavender); color: var(--text); font-size: 14px; }
+    .check-btn.partial { background: rgba(217, 180, 106, 0.28); border-color: var(--amber); color: var(--amber); font-size: 13px; }
     .check-btn.missed { border-color: rgba(212, 123, 123, 0.75); color: var(--coral); font-size: 13px; }
     .check-btn.rest { color: var(--dim); font-size: 13px; }
 
     .log-pill-btn {
-      border: 1px solid var(--border);
-      background: var(--bg);
+      border: 1px solid rgba(244, 244, 245, 0.22);
+      background: rgba(24, 24, 27, 0.8);
       color: var(--text);
       font-size: 12px;
       font-weight: 600;
@@ -406,8 +610,8 @@
       width: 32px;
       height: 32px;
       border-radius: 50%;
-      border: 1px solid rgba(122, 162, 196, 0.45);
-      background: rgba(122, 162, 196, 0.14);
+      border: 1px solid rgba(122, 162, 196, 0.5);
+      background: rgba(24, 24, 27, 0.82);
       color: var(--blue);
       font-size: 14px;
       cursor: pointer;
@@ -427,6 +631,8 @@
       display: flex;
       align-items: center;
       flex-shrink: 0;
+      position: relative;
+      z-index: 1;
     }
     .drag-handle:active { cursor: grabbing; color: var(--peach); }
 
@@ -435,7 +641,7 @@
       height: 28px;
       border-radius: 8px;
       border: 1px solid var(--border);
-      background: var(--elevated);
+      background: rgba(24, 24, 27, 0.82);
       color: var(--muted);
       font-size: 12px;
       cursor: pointer;
@@ -453,14 +659,14 @@
       font-size: 10px;
       font-weight: 600;
       color: var(--amber);
-      background: rgba(217, 180, 106, 0.15);
+      background: rgba(217, 180, 106, 0.16);
       border: 1px solid rgba(217, 180, 106, 0.35);
       padding: 1px 6px;
       border-radius: 99px;
     }
     .streak-chip.freeze {
       color: var(--lavender);
-      background: rgba(168, 156, 200, 0.15);
+      background: rgba(168, 156, 200, 0.16);
       border-color: rgba(168, 156, 200, 0.4);
     }
     .streak-chip.milestone { animation: starGlow 2.4s ease-in-out infinite; }
@@ -475,13 +681,12 @@
       padding: 14px;
       margin-bottom: 12px;
     }
-    .card-header { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+    .card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
     .card-icon { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
     .card-title-wrap { flex: 1; min-width: 0; }
     .card-title { font-size: 15px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .card-stat { font-size: 11px; color: var(--muted); font-weight: 500; white-space: nowrap; }
 
-    /* Analytics Tiles (Habits Tab) */
+    /* Analytics Tiles */
     .analytics-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -503,10 +708,11 @@
       margin-bottom: 4px;
     }
     .stat-tile-val {
-      font-size: 20px;
+      font-family: var(--serif);
+      font-size: 22px;
       font-weight: 700;
       color: var(--text);
-      line-height: 1.15;
+      line-height: 1.1;
     }
     .stat-tile-sub {
       font-size: 11px;
@@ -534,88 +740,18 @@
     }
     .expand-stats-btn:active { border-color: var(--peach); color: var(--text); }
 
-    .bar-row {
-      margin-bottom: 10px;
-      cursor: pointer;
-    }
+    .bar-row { margin-bottom: 10px; cursor: pointer; }
     .bar-row:last-child { margin-bottom: 0; }
-    .bar-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
-      margin-bottom: 4px;
-    }
-    .bar-track {
-      height: 8px;
-      border-radius: 99px;
-      background: rgba(99, 99, 107, 0.22);
-      overflow: hidden;
-    }
-    .bar-fill {
-      height: 100%;
-      border-radius: 99px;
-      transition: width 0.25s ease;
-    }
+    .bar-meta { display: flex; align-items: center; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+    .bar-track { height: 8px; border-radius: 99px; background: rgba(99, 99, 107, 0.22); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
 
-    .dow-chart {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 6px;
-      align-items: end;
-      height: 76px;
-      margin-top: 8px;
-    }
-    .dow-col {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      height: 100%;
-      justify-content: flex-end;
-    }
-    .dow-bar {
-      width: 100%;
-      border-radius: 6px 6px 3px 3px;
-      background: var(--sage);
-      min-height: 4px;
-    }
-    .dow-lbl {
-      font-size: 10px;
-      color: var(--muted);
-      font-weight: 600;
-    }
+    .dow-chart { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 76px; margin-top: 8px; }
+    .dow-col { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+    .dow-bar { width: 100%; border-radius: 6px 6px 3px 3px; background: var(--sage); min-height: 4px; }
+    .dow-lbl { font-size: 10px; color: var(--muted); font-weight: 600; }
 
-    /* Period Switcher */
-    .period-nav {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-      padding: 0 2px;
-    }
-    .period-title {
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: 0.9px;
-      text-transform: uppercase;
-      color: var(--text);
-    }
-    .nav-arrow {
-      width: 36px;
-      height: 36px;
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-size: 22px;
-      border-radius: 50%;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    /* Drill-in Back Header */
+    /* Subpage Navigation Bar (Back + Cross) */
     .detail-nav {
       display: flex;
       align-items: center;
@@ -626,16 +762,48 @@
     .back-btn {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      padding: 7px 12px;
+      padding: 7px 13px;
       border-radius: 99px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
     }
+    .back-btn:active { border-color: var(--peach); }
+
+    /* Period Switcher */
+    .period-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      padding: 0 2px;
+      gap: 6px;
+    }
+    .period-title {
+      font-family: var(--serif);
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      color: var(--text);
+    }
+    .nav-arrow {
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 19px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .nav-arrow:active { border-color: var(--peach); color: var(--text); }
 
     /* Calendar Grids */
     .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 5px; }
@@ -700,30 +868,17 @@
     }
     .multi-day-cell.empty { border-color: transparent; background: transparent; pointer-events: none; }
     .multi-day-cell.future { color: var(--dim); }
-    .multi-day-cell.today { border-color: rgba(244, 244, 245, 0.65); font-weight: 700; }
+    .multi-day-cell.today { border-color: rgba(244, 244, 245, 0.7); font-weight: 700; }
     .multi-day-cell.selected {
       border-color: var(--peach);
       background: rgba(230, 169, 138, 0.14);
       font-weight: 700;
     }
-    .mini-dot-row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 2.5px;
-      max-width: 34px;
-    }
-    .mini-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-    }
-    .mini-dot.partial {
-      background: transparent !important;
-      border: 1.4px solid var(--amber);
-    }
+    .mini-dot-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 2.5px; max-width: 34px; }
+    .mini-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .mini-dot.partial { background: transparent !important; border: 1.4px solid var(--amber); }
 
-    /* Day Inspector Panel under Unified Calendar */
+    /* Day Inspector */
     .day-inspector-row {
       display: flex;
       align-items: center;
@@ -734,7 +889,25 @@
     }
     .day-inspector-row:last-child { border-bottom: none; padding-bottom: 2px; }
 
-    /* Footer Strip + Demo Sync */
+    /* Year Seasons Legend Strip */
+    .season-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .season-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 6px;
+      text-align: center;
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .season-pill strong { display: block; color: var(--text); font-size: 11px; margin-bottom: 1px; }
+
+    /* Footer Strip + Sync */
     .detail-footer {
       margin-top: 10px;
       background: var(--elevated);
@@ -763,7 +936,7 @@
       flex-shrink: 0;
     }
 
-    /* Daily Reflection Card */
+    /* Daily Reflection */
     .reflection-card {
       background: var(--surface);
       border: 1px dashed var(--border);
@@ -771,13 +944,7 @@
       padding: 12px 14px;
       margin-bottom: 12px;
     }
-    .reflection-label {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--lavender);
-      margin-bottom: 6px;
-      letter-spacing: 0.3px;
-    }
+    .reflection-label { font-size: 11px; font-weight: 600; color: var(--lavender); margin-bottom: 6px; letter-spacing: 0.3px; }
     .reflection-input {
       width: 100%;
       background: transparent;
@@ -789,26 +956,24 @@
     }
     .reflection-input::placeholder { color: var(--dim); }
 
-    /* Monthly Dot Bar & Chips */
-    .stats-line { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
-    .chips-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .metric-chip { display: inline-block; background: var(--elevated); color: var(--text); font-size: 11px; padding: 3px 9px; border-radius: 8px; }
+    /* Dot Bar & Yearly Heatmap */
+    .stats-line { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .chips-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .metric-chip { display: inline-block; background: rgba(24, 24, 27, 0.72); border: 1px solid var(--border); color: var(--text); font-size: 11px; padding: 3px 9px; border-radius: 8px; }
     .dot-bar { display: flex; gap: 2.5px; align-items: center; margin-top: 5px; }
     .dot-bar span { flex: 1; height: 7px; border-radius: 99px; background: rgba(99, 99, 107, 0.25); }
 
-    /* Yearly Heatmap */
     .year-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
     @media (min-width: 410px) { .year-grid { grid-template-columns: repeat(4, 1fr); } }
     .mini-month-label { font-size: 10px; color: var(--muted); margin-bottom: 3px; font-weight: 600; }
     .mini-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
     .mini-sq { aspect-ratio: 1; border-radius: 2px; background: rgba(99, 99, 107, 0.2); }
 
-    /* Legend */
     .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; font-size: 11px; color: var(--muted); margin-top: 4px; }
     .legend-item { display: inline-flex; align-items: center; gap: 4px; }
     .legend-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 
-    /* FAB positioned cleanly above Bottom Nav */
+    /* FAB */
     .fab {
       position: fixed;
       bottom: calc(76px + var(--safe-bottom));
@@ -816,7 +981,7 @@
       width: 52px;
       height: 52px;
       border-radius: 50%;
-      border: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
       background: var(--peach);
       color: var(--bg);
       font-size: 27px;
@@ -833,7 +998,7 @@
     .backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.68);
+      background: rgba(0, 0, 0, 0.72);
       display: flex;
       align-items: flex-end;
       justify-content: center;
@@ -853,13 +1018,26 @@
       border: 1px solid var(--border);
       border-bottom: none;
       border-radius: 24px 24px 0 0;
-      padding: 18px 18px calc(24px + var(--safe-bottom));
+      padding: 14px 18px calc(24px + var(--safe-bottom));
       transform: translateY(34px);
       transition: transform 0.22s ease;
     }
     .backdrop.open .sheet { transform: translateY(0); }
-    .sheet-handle { width: 38px; height: 4px; border-radius: 99px; background: var(--border); margin: 0 auto 14px; }
-    .sheet h2 { font-size: 18px; font-weight: 600; margin-bottom: 12px; }
+    .sheet-handle { width: 38px; height: 4px; border-radius: 99px; background: var(--border); margin: 0 auto 12px; }
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .sheet-head h2 {
+      font-family: var(--serif);
+      font-size: 19px;
+      font-weight: 600;
+      margin: 0;
+    }
+
     .field { margin-bottom: 12px; }
     .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
     .input {
@@ -876,6 +1054,29 @@
     .input:focus { border-color: var(--peach); }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+    /* Theme Art Picker inside Habit Modal */
+    .theme-art-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .theme-art-opt {
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 6px 2px;
+      font-size: 10px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+    }
+    .theme-art-opt.selected {
+      border-color: var(--peach);
+      background: rgba(230, 169, 138, 0.16);
+      color: var(--text);
+    }
 
     /* Templates & Icon Picker */
     .template-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
@@ -1050,9 +1251,12 @@
   <div class="app">
     <div class="top-bar">
       <header class="header">
-        <div class="brand">
-          <h1>BuJo Habits</h1>
-          <span class="brand-badge">PWA</span>
+        <div class="brand" id="brandHomeBtn" title="Back to Habits home">
+          <img class="brand-logo" src="./icon-192.png" alt="BuJo Habits logo" />
+          <div class="brand-text">
+            <h1>BuJo Habits</h1>
+            <div class="brand-sub">Daily Journal</div>
+          </div>
         </div>
         <div class="header-actions">
           <button class="pill-btn" id="reorderToggleBtn" title="Reorder or edit habits">Edit</button>
@@ -1094,7 +1298,10 @@
   <div class="backdrop" id="habitModal">
     <div class="sheet">
       <div class="sheet-handle"></div>
-      <h2 id="habitModalTitle">New Habit</h2>
+      <div class="sheet-head">
+        <h2 id="habitModalTitle">New Habit</h2>
+        <button type="button" class="close-x-btn" data-close-modal="habitModal" aria-label="Close">✕</button>
+      </div>
       <div class="field" id="templateWrap">
         <label>Quick-Add Templates</label>
         <div class="template-row" id="templateRow"></div>
@@ -1106,6 +1313,10 @@
       <div class="field">
         <label>Icon</label>
         <div class="icon-grid" id="iconPicker"></div>
+      </div>
+      <div class="field">
+        <label>Thematic Art</label>
+        <div class="theme-art-grid" id="themeArtPicker"></div>
       </div>
       <div class="field">
         <label>Habit Type</label>
@@ -1143,7 +1354,10 @@
   <div class="backdrop" id="dayModal">
     <div class="sheet">
       <div class="sheet-handle"></div>
-      <h2 id="dayModalTitle">Exercise</h2>
+      <div class="sheet-head">
+        <h2 id="dayModalTitle">Exercise</h2>
+        <button type="button" class="close-x-btn" data-close-modal="dayModal" aria-label="Close">✕</button>
+      </div>
       <div class="field">
         <label id="dayStatusLabel">Day Status</label>
         <div class="seg-choice" id="dayStatusChoice">
@@ -1201,7 +1415,10 @@
   <div class="backdrop" id="backupModal">
     <div class="sheet">
       <div class="sheet-handle"></div>
-      <h2>Settings & Backup</h2>
+      <div class="sheet-head">
+        <h2>Settings & Backup</h2>
+        <button type="button" class="close-x-btn" data-close-modal="backupModal" aria-label="Close">✕</button>
+      </div>
 
       <div class="settings-group">
         <h3>🔔 Reminders & Haptics</h3>
@@ -1252,13 +1469,20 @@
       { name: "Muted Coral", hex: "#D47B7B" }
     ];
     const ICONS = ["🪷", "🏃", "💪", "💧", "📖", "🧘", "😴", "🥗", "✍️", "☀️", "🎧", "🙏", "🚴", "✨"];
+    const THEME_ART = [
+      { id: "auto", label: "Auto" },
+      { id: "spiritual", label: "🪷 Spirit" },
+      { id: "fitness", label: "🏃 Active" },
+      { id: "mindfulness", label: "📖 Calm" },
+      { id: "wellness", label: "💧 Fresh" }
+    ];
     const TEMPLATES = [
-      { title: "Water 8 Cups", icon: "💧", type: "YES_NO", color: "#7AA2C4", schedule: [1,2,3,4,5,6,7], healthLinked: false },
-      { title: "Meditation", icon: "🧘", type: "YES_NO", color: "#A89CC8", schedule: [1,2,3,4,5,6,7], healthLinked: false },
-      { title: "Read 20 min", icon: "📖", type: "YES_NO", color: "#D9B46A", schedule: [1,2,3,4,5,6,7], healthLinked: false },
-      { title: "Morning Walk", icon: "☀️", type: "DETAILED", color: "#86B89A", schedule: [1,2,3,4,5,6,7], healthLinked: true },
-      { title: "Journal", icon: "✍️", type: "YES_NO", color: "#E6A98A", schedule: [1,2,3,4,5,6,7], healthLinked: false },
-      { title: "Sleep 8 hrs", icon: "😴", type: "YES_NO", color: "#A89CC8", schedule: [1,2,3,4,5,6,7], healthLinked: false }
+      { title: "Water 8 Cups", icon: "💧", type: "YES_NO", color: "#7AA2C4", schedule: [1,2,3,4,5,6,7], healthLinked: false, theme: "wellness" },
+      { title: "Meditation", icon: "🧘", type: "YES_NO", color: "#A89CC8", schedule: [1,2,3,4,5,6,7], healthLinked: false, theme: "mindfulness" },
+      { title: "Read 20 min", icon: "📖", type: "YES_NO", color: "#D9B46A", schedule: [1,2,3,4,5,6,7], healthLinked: false, theme: "mindfulness" },
+      { title: "Morning Walk", icon: "☀️", type: "DETAILED", color: "#86B89A", schedule: [1,2,3,4,5,6,7], healthLinked: true, theme: "fitness" },
+      { title: "Journal", icon: "✍️", type: "YES_NO", color: "#E6A98A", schedule: [1,2,3,4,5,6,7], healthLinked: false, theme: "mindfulness" },
+      { title: "Sleep 8 hrs", icon: "😴", type: "YES_NO", color: "#A89CC8", schedule: [1,2,3,4,5,6,7], healthLinked: false, theme: "mindfulness" }
     ];
     const DOW_LABELS = ["M", "T", "W", "T", "F", "S", "S"];
     const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -1283,6 +1507,29 @@
       return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
     }
 
+    function getSeasonInfo(mIdx) {
+      if (mIdx === 11 || mIdx === 0 || mIdx === 1) return { name: "Winter", icon: "❄", color: "var(--blue)" };
+      if (mIdx >= 2 && mIdx <= 4) return { name: "Spring", icon: "🌸", color: "var(--peach)" };
+      if (mIdx >= 5 && mIdx <= 7) return { name: "Summer", icon: "☀", color: "var(--amber)" };
+      return { name: "Autumn", icon: "🍂", color: "var(--sage)" };
+    }
+
+    function getGreeting() {
+      const hr = today.getHours();
+      if (hr < 12) return "Good morning";
+      if (hr < 17) return "Good afternoon";
+      return "Good evening";
+    }
+
+    function getHabitArt(h) {
+      if (h.theme && h.theme !== "auto") return `./art/${h.theme}.jpg`;
+      const hay = `${h.title || ""} ${h.icon || ""}`.toLowerCase();
+      if (/chalisa|prayer|pray|puja|mantra|temple|spirit|gita|shloka|diya|lotus|🪷|🙏/.test(hay)) return "./art/spiritual.jpg";
+      if (h.type === "DETAILED" || /exercise|workout|walk|run|step|gym|strength|yoga|cycle|swim|hike|🏃|💪|🚴/.test(hay)) return "./art/fitness.jpg";
+      if (/meditat|read|book|journal|write|sleep|study|tea|calm|gratitude|mind|🧘|📖|✍️|😴|🎧/.test(hay)) return "./art/mindfulness.jpg";
+      return "./art/wellness.jpg";
+    }
+
     function createSeedData() {
       const y = today.getFullYear();
       const m = today.getMonth();
@@ -1298,6 +1545,7 @@
         icon: "🪷",
         schedule: [1, 2, 3, 4, 5, 6, 7],
         healthLinked: false,
+        theme: "spiritual",
         archived: false
       };
       const h2 = {
@@ -1308,6 +1556,7 @@
         icon: "🏃",
         schedule: [1, 2, 3, 4, 5],
         healthLinked: true,
+        theme: "fitness",
         archived: false
       };
 
@@ -1389,9 +1638,9 @@
 
     let data = loadData();
     let ui = {
-      tab: "habits",           // "habits" | "calendar"
-      selectedHabitId: null,   // null = list view; string = drill-in habit detail calendar
-      calendarMode: "month",   // "month" | "year"
+      tab: "habits",
+      selectedHabitId: null,
+      calendarMode: "month",
       selectedCalDate: todayKey(),
       reorderMode: false,
       showMoreStats: false,
@@ -1548,18 +1797,23 @@
 
     function activeHabits() { return data.habits.filter((h) => !h.archived); }
 
-    function renderDoodleBanner(mIdx) {
+    function renderSeasonalBanner(mIdx) {
       const mm = pad(mIdx + 1);
-      return `<img class="doodle-banner" src="./doodles/${mm}.jpg" alt="${MONTHS_FULL[mIdx]} doodles" onerror="this.style.display='none'" />`;
+      const season = getSeasonInfo(mIdx);
+      return `<div class="seasonal-frame">
+        <img class="doodle-banner" src="./doodles/${mm}.jpg" alt="${MONTHS_FULL[mIdx]} seasonal doodles" onerror="this.parentElement.style.display='none'" />
+        <div class="seasonal-overlay">
+          <span class="seasonal-badge">${season.icon} ${season.name}</span>
+          <span class="seasonal-month-label">${MONTHS_FULL[mIdx]}</span>
+        </div>
+      </div>`;
     }
 
     function render() {
-      // Bottom tab state
       document.querySelectorAll(".bottom-tab").forEach((b) => {
         b.classList.toggle("active", b.dataset.mainTab === ui.tab);
       });
 
-      // Top Edit button only on Habits list view
       const reorderBtn = document.getElementById("reorderToggleBtn");
       if (reorderBtn) {
         const showReorder = ui.tab === "habits" && !ui.selectedHabitId && activeHabits().length > 0;
@@ -1579,6 +1833,42 @@
       bindContentEvents();
     }
 
+    function renderHeroCard() {
+      const habits = activeHabits();
+      const tk = todayKey();
+      const scheduledToday = habits.filter((h) => h.schedule.includes(isoDow(today.getFullYear(), today.getMonth(), today.getDate())));
+      const doneToday = scheduledToday.filter((h) => data.entries[h.id]?.[tk] === "DONE").length;
+      const denom = scheduledToday.length || habits.length || 1;
+      const ratio = Math.min(1, doneToday / denom);
+      const r = 27;
+      const circ = 2 * Math.PI * r;
+      const offset = circ * (1 - ratio);
+      const season = getSeasonInfo(today.getMonth());
+      const niceToday = today.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+
+      return `<div class="hero-card">
+        <div class="hero-left">
+          <span class="hero-season-chip">${season.icon} ${season.name} · ${MONTHS[today.getMonth()]}</span>
+          <div class="hero-greeting">${getGreeting()}</div>
+          <div class="hero-date">${niceToday}</div>
+          <div class="hero-actions">
+            <button type="button" class="hero-link-chip" id="heroOpenCalendarBtn">Calendar ›</button>
+          </div>
+        </div>
+        <div class="hero-ring-wrap">
+          <svg width="68" height="68" viewBox="0 0 68 68" style="transform:rotate(-90deg);">
+            <circle cx="34" cy="34" r="${r}" fill="none" stroke="rgba(244,244,245,0.12)" stroke-width="5"></circle>
+            <circle cx="34" cy="34" r="${r}" fill="none" stroke="var(--sage)" stroke-width="5" stroke-linecap="round"
+              stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"></circle>
+          </svg>
+          <div class="hero-ring-label">
+            <div class="hero-ring-num">${doneToday}/${scheduledToday.length || habits.length}</div>
+            <div class="hero-ring-sub">today</div>
+          </div>
+        </div>
+      </div>`;
+    }
+
     function renderCheerBanner() {
       const habits = activeHabits();
       if (!habits.length) return "";
@@ -1591,8 +1881,8 @@
       let msg = "";
       if (scheduledToday.length === 0) msg = "Planned rest day — recharge gently ✨";
       else if (userAllDone) msg = `All ${doneToday} habits done today! Amazing momentum.`;
-      else if (doneToday === 0) msg = `${scheduledToday.length} habit${scheduledToday.length > 1 ? "s" : ""} lined up for today — tap to begin.`;
-      else msg = `${doneToday}/${scheduledToday.length} done today — ${scheduledToday.length - doneToday} more for a clean sweep!`;
+      else if (doneToday === 0) msg = `${scheduledToday.length} habit${scheduledToday.length > 1 ? "s" : ""} lined up — tap a check to begin.`;
+      else msg = `${scheduledToday.length - doneToday} more for a clean sweep today!`;
 
       let reminderHtml = "";
       if (data.settings.reminderEnabled && scheduledToday.length > doneToday) {
@@ -1652,6 +1942,7 @@
         const tLogs = data.logs[h.id]?.[tk] || [];
         const tSteps = tLogs.reduce((sum, l) => sum + Number(l.steps || 0), 0);
         const tMin = tLogs.reduce((sum, l) => sum + Number(l.min || 0), 0);
+        const artUrl = getHabitArt(h);
 
         let extraLine = `<span>${s.pct}% this mo</span>`;
         if (h.type === "DETAILED" && (tSteps > 0 || tMin > 0)) {
@@ -1666,7 +1957,7 @@
           ${streak.currentStreak > 0 ? `<span class="streak-chip ${streak.currentStreak % 5 === 0 ? "milestone" : ""}">🔥 ${streak.currentStreak}d</span>` : ""}
           ${starsStr ? `<span class="streak-chip">${starsStr}${streak.starsEarned > 5 ? ` (${streak.starsEarned})` : ""}</span>` : ""}
           <span class="streak-chip freeze">❄ ${freezesLeft}/1</span>
-          <span style="font-size:10px;color:var(--dim);">${extraLine}</span>
+          <span style="font-size:10px;color:var(--muted);">${extraLine}</span>
         </div>`;
 
         const leftControls = ui.reorderMode
@@ -1679,9 +1970,11 @@
              <button type="button" class="edit-btn" data-edit="${h.id}" title="Edit habit">✎</button>`
           : renderQuickAction(h, tk);
 
-        return `<div class="habit-row" data-habit-card="${h.id}" data-open-habit="${h.id}">
+        const rowStyle = `--accent:${h.color};background-image:linear-gradient(92deg, rgba(30,30,35,0.96) 0%, rgba(30,30,35,0.84) 56%, rgba(30,30,35,0.34) 100%), url('${artUrl}');`;
+
+        return `<div class="habit-row" style="${rowStyle}" data-habit-card="${h.id}" data-open-habit="${h.id}">
           ${leftControls}
-          <div class="habit-row-icon" style="border-color:${h.color}55;color:${h.color};">${h.icon || "✨"}</div>
+          <div class="habit-row-icon" style="border-color:${h.color}66;color:${h.color};">${h.icon || "✨"}</div>
           <div class="habit-row-body">
             <div class="habit-row-title">${escapeHtml(h.title)}</div>
             ${streakChips}
@@ -1693,10 +1986,11 @@
       const reflectionVal = data.notes[tk] || "";
 
       return `
+        ${renderHeroCard()}
         ${renderCheerBanner()}
         <div class="section-head" style="margin-top:4px;">
-          <span class="section-title">Today • ${formatNiceDate(tk)}</span>
-          <span style="font-size:11px;color:var(--dim);">Tap a habit for its calendar</span>
+          <span class="section-title">Your Habits</span>
+          <span style="font-size:11px;color:var(--dim);">Tap any habit for its calendar</span>
         </div>
         ${rows || `<div class="card" style="text-align:center;color:var(--muted);padding:32px;">Tap <strong>+</strong> to add your first habit.</div>`}
         <div class="reflection-card" style="margin-top:12px;">
@@ -1771,7 +2065,6 @@
           </div>`;
         }).join("");
 
-        // Day-of-week consistency across this month
         const dowStats = Array.from({ length: 7 }, () => ({ done: 0, total: 0 }));
         const dim = daysInMonth(y, m);
         const tk = todayKey();
@@ -1851,6 +2144,7 @@
       const stats = computeRangeStats(h, ui.year, ui.month, ui.month);
       const streak = computeStreakInfo(h, ui.year, ui.month);
       const freezesLeft = Math.max(0, 1 - freezesUsedInMonth(h.id, ui.year, ui.month));
+      const artUrl = getHabitArt(h);
 
       let cells = "";
       for (let i = 0; i < firstOffset; i++) cells += `<div class="day-cell empty"></div>`;
@@ -1902,33 +2196,49 @@
           </div>`
         : "";
 
+      const heroStyle = `border-color:${h.color}55;background-image:linear-gradient(96deg, rgba(24,24,27,0.95) 0%, rgba(24,24,27,0.8) 54%, rgba(24,24,27,0.22) 100%), url('${artUrl}');`;
+      const isCurrentMonth = ui.year === today.getFullYear() && ui.month === today.getMonth();
+
       return `
         <div class="detail-nav">
-          <button type="button" class="back-btn" id="backToHabitsBtn">‹ Habits</button>
-          <button type="button" class="pill-btn" data-edit="${h.id}">✎ Edit</button>
+          <button type="button" class="back-btn" id="backToHabitsBtn">‹ Back</button>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" class="pill-btn" data-edit="${h.id}">✎ Edit</button>
+            <button type="button" class="close-x-btn" id="closeHabitDetailBtn" aria-label="Close habit view">✕</button>
+          </div>
         </div>
 
-        <section class="card">
-          <div class="card-header">
-            <span class="card-icon" style="color:${h.color};font-size:21px;">${h.icon || "✨"}</span>
-            <div class="card-title-wrap">
-              <div class="card-title" style="font-size:17px;">${escapeHtml(h.title)}</div>
+        <section class="habit-hero-card" style="${heroStyle}">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                <span style="font-size:22px;">${h.icon || "✨"}</span>
+                <div class="habit-hero-title">${escapeHtml(h.title)}</div>
+              </div>
               <div class="streak-row">
                 ${streak.currentStreak > 0 ? `<span class="streak-chip ${streak.currentStreak % 5 === 0 ? "milestone" : ""}">🔥 ${streak.currentStreak}d</span>` : ""}
                 ${starsStr ? `<span class="streak-chip">${starsStr}${streak.starsEarned > 5 ? ` (${streak.starsEarned})` : ""}</span>` : ""}
                 <span class="streak-chip freeze">❄ ${freezesLeft}/1</span>
               </div>
             </div>
-            <span style="color:${h.color};font-weight:700;font-size:16px;">${stats.pct}%</span>
+            <div style="text-align:right;background:rgba(24,24,27,0.68);padding:5px 10px;border-radius:12px;border:1px solid ${h.color}55;">
+              <div style="color:${h.color};font-weight:700;font-size:17px;line-height:1;">${stats.pct}%</div>
+              <div style="font-size:9px;color:var(--muted);margin-top:2px;">${MONTHS[ui.month]}</div>
+            </div>
           </div>
-          <div class="stats-line">${stats.done} Done • ${stats.missed} Missed • ${stats.rest} Rest${stats.freeze ? ` • ${stats.freeze} Freeze` : ""}${stats.partial ? ` • ${stats.partial} Partial` : ""}</div>
+          <div class="stats-line" style="margin-top:10px;color:rgba(244,244,245,0.78);">${stats.done} Done • ${stats.missed} Missed • ${stats.rest} Rest${stats.freeze ? ` • ${stats.freeze} Freeze` : ""}${stats.partial ? ` • ${stats.partial} Partial` : ""}</div>
           ${metricsRow}
         </section>
 
+        ${renderSeasonalBanner(ui.month)}
+
         <div class="period-nav">
-          <button class="nav-arrow" id="prevMonth">‹</button>
+          <button class="nav-arrow" id="prevMonth" aria-label="Previous month">‹</button>
           <span class="period-title">${MONTHS_FULL[ui.month]} ${ui.year}</span>
-          <button class="nav-arrow" id="nextMonth">›</button>
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${!isCurrentMonth ? `<button type="button" class="pill-btn" id="jumpTodayBtn" style="padding:5px 10px;font-size:11px;">Today</button>` : ""}
+            <button class="nav-arrow" id="nextMonth" aria-label="Next month">›</button>
+          </div>
         </div>
 
         <section class="card">
@@ -1952,6 +2262,7 @@
       const tk = todayKey();
       const dim = daysInMonth(ui.year, ui.month);
       const firstOffset = isoDow(ui.year, ui.month, 1) - 1;
+      const isCurrentMonth = ui.year === today.getFullYear() && ui.month === today.getMonth();
 
       let cells = "";
       for (let i = 0; i < firstOffset; i++) cells += `<div class="multi-day-cell empty"></div>`;
@@ -1977,7 +2288,6 @@
         cells += `<div class="${cls}" data-cal-day="${dk}"><span>${d}</span><div class="mini-dot-row">${dots}</div></div>`;
       }
 
-      // Day Inspector for selectedCalDate
       const selDk = ui.selectedCalDate || tk;
       const selDateObj = parseDateKey(selDk);
       const doneCount = habits.filter((h) => data.entries[h.id]?.[selDk] === "DONE").length;
@@ -1996,7 +2306,7 @@
           : (eff === "REST" ? "Planned rest day" : eff === "FREEZE" ? "Freeze day (streak safe)" : eff === "MISSED" ? "Missed" : eff === "PARTIAL" ? "Partial" : eff === "DONE" ? "Completed" : "Not logged");
 
         return `<div class="day-inspector-row">
-          <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;cursor:pointer;" data-open-habit="${h.id}">
             <span style="font-size:18px;color:${h.color};flex-shrink:0;">${h.icon || "✨"}</span>
             <div style="min-width:0;">
               <div style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(h.title)}</div>
@@ -2010,15 +2320,22 @@
       const noteVal = data.notes[selDk] || "";
 
       return `
+        <div class="detail-nav">
+          <button type="button" class="back-btn" id="calBackToHabitsBtn">‹ Habits</button>
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${(!isCurrentMonth || selDk !== tk) ? `<button type="button" class="pill-btn" id="jumpTodayBtn" style="padding:6px 11px;font-size:11px;">Today</button>` : ""}
+            <button type="button" class="close-x-btn" id="calCloseBtn" aria-label="Back to Habits">✕</button>
+          </div>
+        </div>
         <div class="tabs" role="tablist">
           <button class="tab-btn active" data-cal-mode="month">Month</button>
           <button class="tab-btn" data-cal-mode="year">Year</button>
         </div>
-        ${renderDoodleBanner(ui.month)}
+        ${renderSeasonalBanner(ui.month)}
         <div class="period-nav">
-          <button class="nav-arrow" id="prevMonth">‹</button>
+          <button class="nav-arrow" id="prevMonth" aria-label="Previous month">‹</button>
           <span class="period-title">${MONTHS_FULL[ui.month]} ${ui.year}</span>
-          <button class="nav-arrow" id="nextMonth">›</button>
+          <button class="nav-arrow" id="nextMonth" aria-label="Next month">›</button>
         </div>
         <section class="card" style="padding:12px;">
           <div class="weekdays">${DOW_LABELS.map((w) => `<span>${w}</span>`).join("")}</div>
@@ -2026,8 +2343,11 @@
         </section>
         <section class="card">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-            <span style="font-size:14px;font-weight:700;">${formatNiceDate(selDk)}</span>
-            <span style="font-size:11px;color:var(--peach);font-weight:600;">${doneCount}/${scheduledCount || habits.length} done</span>
+            <span style="font-family:var(--serif);font-size:16px;font-weight:600;">${formatNiceDate(selDk)}</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="font-size:11px;color:var(--peach);font-weight:600;">${doneCount}/${scheduledCount || habits.length} done</span>
+              ${selDk !== tk ? `<button type="button" class="close-x-btn" id="resetDayToTodayBtn" title="Back to today" style="width:26px;height:26px;font-size:12px;">✕</button>` : ""}
+            </div>
           </div>
           ${inspectorRows || `<div style="font-size:12px;color:var(--muted);padding:8px 0;">No habits yet.</div>`}
         </section>
@@ -2043,6 +2363,7 @@
       const tk = todayKey();
       const cards = habits.map((h) => {
         const s = computeRangeStats(h, ui.year, 0, 11);
+        const artUrl = getHabitArt(h);
         const monthsHtml = MONTHS.map((mName, mIdx) => {
           const dim = daysInMonth(ui.year, mIdx);
           let sqs = "";
@@ -2061,7 +2382,7 @@
           return `<div><div class="mini-month-label">${mName}</div><div class="mini-days">${sqs}</div></div>`;
         }).join("");
 
-        return `<section class="card" style="cursor:pointer;" data-open-habit="${h.id}">
+        return `<section class="card" style="cursor:pointer;background-image:linear-gradient(180deg, rgba(34,34,39,0.88) 0%, rgba(34,34,39,0.97) 100%), url('${artUrl}');background-size:cover;background-position:right top;" data-open-habit="${h.id}">
           <div class="card-header" style="margin-bottom:4px;">
             <span class="card-icon" style="color:${h.color}">${h.icon || "✨"}</span>
             <span class="card-title">${escapeHtml(h.title)}</span>
@@ -2073,14 +2394,24 @@
       }).join("");
 
       return `
+        <div class="detail-nav">
+          <button type="button" class="back-btn" id="calBackToHabitsBtn">‹ Habits</button>
+          <button type="button" class="close-x-btn" id="calCloseBtn" aria-label="Back to Habits">✕</button>
+        </div>
         <div class="tabs" role="tablist">
           <button class="tab-btn" data-cal-mode="month">Month</button>
           <button class="tab-btn active" data-cal-mode="year">Year</button>
         </div>
         <div class="period-nav">
-          <button class="nav-arrow" id="prevYear">‹</button>
+          <button class="nav-arrow" id="prevYear" aria-label="Previous year">‹</button>
           <span class="period-title">${ui.year} Yearly Overview</span>
-          <button class="nav-arrow" id="nextYear">›</button>
+          <button class="nav-arrow" id="nextYear" aria-label="Next year">›</button>
+        </div>
+        <div class="season-strip">
+          <div class="season-pill"><strong>❄ Winter</strong>Dec–Feb</div>
+          <div class="season-pill"><strong>🌸 Spring</strong>Mar–May</div>
+          <div class="season-pill"><strong>☀ Summer</strong>Jun–Aug</div>
+          <div class="season-pill"><strong>🍂 Autumn</strong>Sep–Nov</div>
         </div>
         ${cards}
       `;
@@ -2096,10 +2427,38 @@
       document.getElementById("prevYear")?.addEventListener("click", () => { ui.year--; render(); });
       document.getElementById("nextYear")?.addEventListener("click", () => { ui.year++; render(); });
 
-      document.getElementById("backToHabitsBtn")?.addEventListener("click", () => {
-        ui.selectedHabitId = null;
+      document.getElementById("jumpTodayBtn")?.addEventListener("click", () => {
+        ui.year = today.getFullYear();
+        ui.month = today.getMonth();
+        ui.selectedCalDate = todayKey();
+        haptic(8);
         render();
       });
+      document.getElementById("resetDayToTodayBtn")?.addEventListener("click", () => {
+        ui.year = today.getFullYear();
+        ui.month = today.getMonth();
+        ui.selectedCalDate = todayKey();
+        render();
+      });
+
+      document.getElementById("heroOpenCalendarBtn")?.addEventListener("click", () => {
+        ui.tab = "calendar";
+        ui.calendarMode = "month";
+        window.scrollTo({ top: 0 });
+        render();
+      });
+
+      const goHome = () => {
+        ui.tab = "habits";
+        ui.selectedHabitId = null;
+        ui.reorderMode = false;
+        window.scrollTo({ top: 0 });
+        render();
+      };
+      document.getElementById("backToHabitsBtn")?.addEventListener("click", goHome);
+      document.getElementById("closeHabitDetailBtn")?.addEventListener("click", goHome);
+      document.getElementById("calBackToHabitsBtn")?.addEventListener("click", goHome);
+      document.getElementById("calCloseBtn")?.addEventListener("click", goHome);
 
       document.getElementById("toggleMoreStatsBtn")?.addEventListener("click", () => {
         ui.showMoreStats = !ui.showMoreStats;
@@ -2305,6 +2664,7 @@
     let modalType = "YES_NO";
     let modalColor = PALETTE[0].hex;
     let modalIcon = "🪷";
+    let modalTheme = "auto";
     let modalSchedule = new Set([1, 2, 3, 4, 5, 6, 7]);
 
     function renderHabitModalControls() {
@@ -2318,6 +2678,7 @@
           modalIcon = t.icon;
           modalType = t.type;
           modalColor = t.color;
+          modalTheme = t.theme || "auto";
           modalSchedule = new Set(t.schedule);
           document.getElementById("habitHealthCheck").checked = t.healthLinked;
           haptic(10);
@@ -2330,6 +2691,13 @@
       ).join("");
       document.querySelectorAll("[data-icon]").forEach((btn) => {
         btn.addEventListener("click", () => { modalIcon = btn.dataset.icon; renderHabitModalControls(); });
+      });
+
+      document.getElementById("themeArtPicker").innerHTML = THEME_ART.map((t) =>
+        `<button type="button" class="theme-art-opt ${t.id === modalTheme ? "selected" : ""}" data-theme-art="${t.id}">${t.label}</button>`
+      ).join("");
+      document.querySelectorAll("[data-theme-art]").forEach((btn) => {
+        btn.addEventListener("click", () => { modalTheme = btn.dataset.themeArt; renderHabitModalControls(); });
       });
 
       document.querySelectorAll("#habitTypeChoice button").forEach((b) => {
@@ -2365,6 +2733,7 @@
       modalType = existing ? existing.type : "YES_NO";
       modalColor = existing ? existing.color : PALETTE[0].hex;
       modalIcon = existing ? (existing.icon || "✨") : "🪷";
+      modalTheme = existing ? (existing.theme || "auto") : "auto";
       modalSchedule = new Set(existing ? existing.schedule : [1, 2, 3, 4, 5, 6, 7]);
       document.getElementById("habitHealthCheck").checked = existing ? !!existing.healthLinked : false;
       document.getElementById("archiveHabitBtn").style.display = existing ? "block" : "none";
@@ -2387,13 +2756,13 @@
         const h = data.habits.find((x) => x.id === ui.editingHabitId);
         if (h) {
           h.title = title; h.type = modalType; h.color = modalColor;
-          h.icon = modalIcon; h.schedule = schedule; h.healthLinked = healthLinked;
+          h.icon = modalIcon; h.theme = modalTheme; h.schedule = schedule; h.healthLinked = healthLinked;
         }
       } else {
         const id = "h_" + Date.now();
         data.habits.push({
           id, title, type: modalType, color: modalColor,
-          icon: modalIcon, schedule, healthLinked, archived: false
+          icon: modalIcon, theme: modalTheme, schedule, healthLinked, archived: false
         });
         data.entries[id] = {};
         data.logs[id] = {};
@@ -2607,6 +2976,15 @@
       document.getElementById("dayModal").classList.remove("open");
     });
 
+    // Global cross close buttons for all modals
+    document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.closeModal;
+        if (id === "backupModal") syncSettingsFromModal();
+        document.getElementById(id)?.classList.remove("open");
+      });
+    });
+
     // Settings / Backup Modal
     function openBackupModal() {
       document.getElementById("hapticsCheck").checked = data.settings.haptics !== false;
@@ -2646,6 +3024,14 @@
       a.href = url; a.download = filename; a.click();
       URL.revokeObjectURL(url);
     }
+
+    document.getElementById("brandHomeBtn").addEventListener("click", () => {
+      ui.tab = "habits";
+      ui.selectedHabitId = null;
+      ui.reorderMode = false;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      render();
+    });
 
     document.getElementById("reorderToggleBtn").addEventListener("click", () => {
       ui.reorderMode = !ui.reorderMode;
