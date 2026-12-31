@@ -2240,7 +2240,7 @@
         logs: {},
         notes: {},
         events: [],
-        metrics: { weight: {} },
+        metrics: { steps: {}, cal: {}, hr: {}, rhr: {}, sleep: {}, weight: {} },
         settings: {
           haptics: true,
           reminderEnabled: true,
@@ -2257,8 +2257,10 @@
       obj.logs = (obj.logs && typeof obj.logs === "object") ? obj.logs : {};
       obj.notes = (obj.notes && typeof obj.notes === "object") ? obj.notes : {};
       obj.events = Array.isArray(obj.events) ? obj.events : [];
-      obj.metrics = (obj.metrics && typeof obj.metrics === "object") ? obj.metrics : { weight: {} };
-      obj.metrics.weight = (obj.metrics.weight && typeof obj.metrics.weight === "object") ? obj.metrics.weight : {};
+      obj.metrics = (obj.metrics && typeof obj.metrics === "object") ? obj.metrics : {};
+      ["steps", "cal", "hr", "rhr", "sleep", "weight"].forEach((mk) => {
+        obj.metrics[mk] = (obj.metrics[mk] && typeof obj.metrics[mk] === "object") ? obj.metrics[mk] : {};
+      });
       // Purge any legacy demo_* sample log entries so only real data remains
       Object.keys(obj.logs).forEach((hid) => {
         const hLogs = obj.logs[hid];
@@ -2782,11 +2784,11 @@
     }
 
     const METRIC_META = {
-      steps: { label: "Steps", unit: "", color: "#7AA2C4", agg: "sum" },
-      min: { label: "Minutes", unit: "m", color: "#86B89A", agg: "sum" },
+      steps: { label: "Steps", unit: "", color: "#86B89A", agg: "sum" },
       cal: { label: "Calories", unit: "kcal", color: "#E6A98A", agg: "sum" },
-      dist: { label: "Distance", unit: "km", color: "#A89CC8", agg: "sum" },
       hr: { label: "Avg HR", unit: "bpm", color: "#D47B7B", agg: "avg" },
+      rhr: { label: "Resting HR", unit: "bpm", color: "#A89CC8", agg: "avg" },
+      sleep: { label: "Sleep", unit: "h", color: "#7AA2C4", agg: "avg" },
       weight: { label: "Weight", unit: "", color: "#D9B46A", agg: "last" }
     };
 
@@ -2808,10 +2810,11 @@
       }
 
       const values = dates.map((dk) => {
-        if (metricKey === "weight") {
-          const w = data.metrics?.weight?.[dk];
-          return w !== undefined && w !== null && w !== "" ? Number(w) : null;
+        const direct = data.metrics?.[metricKey]?.[dk];
+        if (direct !== undefined && direct !== null && direct !== "" && Number(direct) > 0) {
+          return Number(direct);
         }
+        if (["weight", "rhr", "sleep"].includes(metricKey)) return null;
         let sum = 0, cnt = 0;
         Object.values(data.logs || {}).forEach((habitLogs) => {
           const arr = habitLogs?.[dk] || [];
@@ -2833,13 +2836,15 @@
       if (metricKey === "dist") return `${Number(v).toFixed(1)} km`;
       if (metricKey === "cal") return `${Math.round(v).toLocaleString()} kcal`;
       if (metricKey === "min") return `${Math.round(v)}m`;
-      if (metricKey === "hr") return `${Math.round(v)} bpm`;
+      if (metricKey === "hr" || metricKey === "rhr") return `${Math.round(v)} bpm`;
+      if (metricKey === "sleep") return `${Number(v).toFixed(1)}h`;
       return String(v);
     }
 
     function fmtAxisVal(v, metricKey) {
       if (metricKey === "steps" && v >= 1000) return `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k`;
-      if (metricKey === "dist" || metricKey === "weight") return Number(v).toFixed(1);
+      if (metricKey === "cal" && v >= 1000) return `${(v / 1000).toFixed(1)}k`;
+      if (metricKey === "dist" || metricKey === "weight" || metricKey === "sleep") return Number(v).toFixed(1);
       return Math.round(v).toString();
     }
 
@@ -2927,7 +2932,7 @@
         <div class="chart-header">
           <span class="chart-title">📈 Health Trends</span>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-            ${mKey === "weight" ? `<button type="button" class="pill-btn" id="openWeightModalBtn" style="padding:3px 9px;font-size:10px;border-color:rgba(217,180,106,0.5);color:var(--amber);">+ Log</button>` : `<button type="button" class="pill-btn" id="syncHealth30dBtn" style="padding:3px 9px;font-size:10px;border-color:rgba(122,162,196,0.5);color:var(--blue);">↻ Sync 30D</button>`}
+            ${mKey === "weight" ? `<button type="button" class="pill-btn" id="openWeightModalBtn" style="padding:3px 9px;font-size:10px;border-color:rgba(217,180,106,0.5);color:var(--amber);">+ Log</button>` : ""}<button type="button" class="pill-btn" id="syncHealth30dBtn" style="padding:3px 9px;font-size:10px;border-color:rgba(122,162,196,0.5);color:var(--blue);">↻ Sync 30D</button>
             <div class="chart-range-row">
               <button type="button" class="range-pill ${range === "14d" ? "active" : ""}" data-chart-range="14d">14D</button>
               <button type="button" class="range-pill ${range === "month" ? "active" : ""}" data-chart-range="month">${MONTHS[new Date().getMonth()]}</button>
@@ -3501,11 +3506,9 @@
         openWeightModal(todayKey());
       });
       document.getElementById("syncHealth30dBtn")?.addEventListener("click", async () => {
-        if (!window.BuJoCloud || !window.BuJoCloud.syncHealthRange || !window.BuJoCloud.hasClientId()) {
+        if (!window.BuJoCloud || !window.BuJoCloud.syncDailyHealthMetrics || !window.BuJoCloud.hasClientId()) {
           return showToast("Configure Google Health first.");
         }
-        const linked = (data.habits || []).filter((h) => !h.archived && h.healthLinked && h.type === "DETAILED");
-        if (!linked.length) return showToast("Link a Detailed habit (like Exercise) to Google Health first.");
         const btn = document.getElementById("syncHealth30dBtn");
         if (btn) { btn.disabled = true; btn.textContent = "Syncing..."; }
         try {
@@ -3513,19 +3516,42 @@
           const startDt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29);
           const startDk = dateKey(startDt.getFullYear(), startDt.getMonth(), startDt.getDate());
           const endDk = dateKey(now.getFullYear(), now.getMonth(), now.getDate());
-          const byDate = await window.BuJoCloud.syncHealthRange(startDk, endDk, { interactive: true });
-          const daysWithData = Object.keys(byDate);
-          let totalChanged = 0;
-          daysWithData.forEach((dk) => {
-            linked.forEach((h) => { totalChanged += mergeHealthItems(h.id, dk, byDate[dk]); });
+          const { metrics, warnings } = await window.BuJoCloud.syncDailyHealthMetrics(startDk, endDk, {
+            interactive: true,
+            weightUnit: data.settings?.weightUnit || "lb"
           });
+          data.metrics = data.metrics || {};
+          let pointsUpdated = 0;
+          ["steps", "cal", "hr", "rhr", "sleep", "weight"].forEach((mk) => {
+            data.metrics[mk] = data.metrics[mk] || {};
+            Object.entries(metrics[mk] || {}).forEach(([dk, val]) => {
+              if (data.metrics[mk][dk] !== val) {
+                data.metrics[mk][dk] = val;
+                pointsUpdated++;
+              }
+            });
+          });
+          // Also sync linked workouts if user has a Health-linked Detailed habit
+          const linked = (data.habits || []).filter((h) => !h.archived && h.healthLinked && h.type === "DETAILED");
+          if (linked.length && window.BuJoCloud.syncHealthRange) {
+            try {
+              const byDate = await window.BuJoCloud.syncHealthRange(startDk, endDk, { interactive: false });
+              Object.keys(byDate).forEach((dk) => {
+                linked.forEach((h) => mergeHealthItems(h.id, dk, byDate[dk]));
+              });
+            } catch (e) { console.warn("Workout sync skipped:", e); }
+          }
           saveData();
           render();
-          if (daysWithData.length === 0) showToast("No Google Health records found in the past 30 days.");
-          else if (totalChanged > 0) showToast(`Synced ${daysWithData.length} day${daysWithData.length === 1 ? "" : "s"} (${totalChanged} update${totalChanged === 1 ? "" : "s"})!`);
-          else showToast("Past 30 days are already up to date.");
+          if (warnings && warnings.length) {
+            showToast(`Synced ${pointsUpdated} points (skipped: ${warnings.join(", ")})`);
+          } else if (pointsUpdated > 0) {
+            showToast(`Synced ${pointsUpdated} Google Health data point${pointsUpdated === 1 ? "" : "s"}!`);
+          } else {
+            showToast("All 6 Health Trends metrics are up to date.");
+          }
         } catch (err) {
-          showToast(`30D sync error: ${err.message}`);
+          showToast(`Sync error: ${err.message}`);
         } finally {
           const b2 = document.getElementById("syncHealth30dBtn");
           if (b2) { b2.disabled = false; b2.textContent = "↻ Sync 30D"; }

@@ -1,5 +1,9 @@
 (function () {
-  const HEALTH_SCOPE = "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly";
+  const HEALTH_SCOPE = [
+    "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly",
+    "https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly",
+    "https://www.googleapis.com/auth/googlehealth.sleep.readonly"
+  ].join(" ");
   const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 
   // Google Health API v4 rejects tokens that mix non-Health scopes (e.g. drive.appdata)
@@ -89,8 +93,9 @@
             if (resp.error) {
               return rej(new Error(resp.error_description || resp.error));
             }
+            const scopeList = c.scope.split(/\s+/).filter(Boolean);
             const hasScope = typeof window.google.accounts.oauth2.hasGrantedAllScopes === "function"
-              ? window.google.accounts.oauth2.hasGrantedAllScopes(resp, c.scope)
+              ? window.google.accounts.oauth2.hasGrantedAllScopes(resp, ...scopeList)
               : true;
             if (!hasScope) {
               clearToken(kind, true);
@@ -418,6 +423,206 @@
     return byDate;
   }
 
+  function chunkDateRange(startDk, endDk, maxDays = 14) {
+    const chunks = [];
+    const [sy, sm, sd] = startDk.split("-").map(Number);
+    const [ey, em, ed] = endDk.split("-").map(Number);
+    let cur = new Date(sy, sm - 1, sd);
+    const end = new Date(ey, em - 1, ed);
+    const fmt = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    while (cur <= end) {
+      const cEnd = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + maxDays - 1);
+      const actualEnd = cEnd <= end ? cEnd : end;
+      chunks.push([fmt(cur), fmt(actualEnd)]);
+      cur = new Date(actualEnd.getFullYear(), actualEnd.getMonth(), actualEnd.getDate() + 1);
+    }
+    return chunks;
+  }
+
+  /**
+   * Pulls all 6 daily Health Trends metrics from Google Health API v4 across [startDk, endDk]:
+   * steps, cal (total kcal/day), hr (1-day avg bpm), rhr (resting bpm), sleep (hours), weight (lb/kg).
+   */
+  async function syncDailyHealthMetrics(startDk, endDk, opts = {}) {
+    const interactive = opts.interactive !== false;
+    const weightUnit = opts.weightUnit === "kg" ? "kg" : "lb";
+    const base = window.BUJO_CONFIG.HEALTH_BASE_URL;
+    const afterEndDk = nextDateStr(endDk);
+    const metrics = { steps: {}, cal: {}, hr: {}, rhr: {}, sleep: {}, weight: {} };
+    const warnings = [];
+
+    const makeBody = (sDk, eDk) => {
+      const [sy, sm, sd] = sDk.split("-").map(Number);
+      const ae = nextDateStr(eDk);
+      const [ey, em, ed] = ae.split("-").map(Number);
+      return {
+        range: {
+          start: { date: { year: sy, month: sm, day: sd } },
+          end: { date: { year: ey, month: em, day: ed } }
+        },
+        windowSizeDays: 1
+      };
+    };
+
+    // Ensure health token once up front (interactive if requested)
+    await ensureToken(interactive, "health");
+
+    // 1. Steps per day (up to 90 days)
+    try {
+      const stepsRes = await apiFetch(`${base}/steps/dataPoints:dailyRollUp`, {
+        method: "POST",
+        body: JSON.stringify(makeBody(startDk, endDk)),
+        interactive: false,
+        kind: "health"
+      });
+      (stepsRes.rollupDataPoints || []).forEach((pt) => {
+        const dk = extractCivilDateKey(pt.civilStartTime || pt.startTime, "");
+        const count = Number(pt.steps?.countSum ?? pt.countSum ?? 0);
+        if (dk && count > 0) metrics.steps[dk] = Math.round(count);
+      });
+    } catch (err) {
+      warnings.push("steps");
+      console.warn("Steps dailyRollUp failed:", err);
+    }
+
+    // 2. Calories burned per day (total-calories, max 14 days/request; fallback to active-energy-burned)
+    try {
+      const chunks = chunkDateRange(startDk, endDk, 14);
+      for (const [cs, ce] of chunks) {
+        const calRes = await apiFetch(`${base}/total-calories/dataPoints:dailyRollUp`, {
+          method: "POST",
+          body: JSON.stringify(makeBody(cs, ce)),
+          interactive: false,
+          kind: "health"
+        });
+        (calRes.rollupDataPoints || []).forEach((pt) => {
+          const dk = extractCivilDateKey(pt.civilStartTime || pt.startTime, "");
+          const kcal = Number(pt.totalCalories?.kcalSum ?? 0);
+          if (dk && kcal > 0) metrics.cal[dk] = Math.round(kcal);
+        });
+      }
+    } catch (err) {
+      try {
+        const calRes = await apiFetch(`${base}/active-energy-burned/dataPoints:dailyRollUp`, {
+          method: "POST",
+          body: JSON.stringify(makeBody(startDk, endDk)),
+          interactive: false,
+          kind: "health"
+        });
+        (calRes.rollupDataPoints || []).forEach((pt) => {
+          const dk = extractCivilDateKey(pt.civilStartTime || pt.startTime, "");
+          const kcal = Number(pt.activeEnergyBurned?.kcalSum ?? 0);
+          if (dk && kcal > 0) metrics.cal[dk] = Math.round(kcal);
+        });
+      } catch (err2) {
+        warnings.push("calories");
+        console.warn("Calories dailyRollUp failed:", err, err2);
+      }
+    }
+
+    // 3. Heart rate averaged over 1 day (max 14 days/request)
+    try {
+      const chunks = chunkDateRange(startDk, endDk, 14);
+      for (const [cs, ce] of chunks) {
+        const hrRes = await apiFetch(`${base}/heart-rate/dataPoints:dailyRollUp`, {
+          method: "POST",
+          body: JSON.stringify(makeBody(cs, ce)),
+          interactive: false,
+          kind: "health"
+        });
+        (hrRes.rollupDataPoints || []).forEach((pt) => {
+          const dk = extractCivilDateKey(pt.civilStartTime || pt.startTime, "");
+          const hrObj = pt.heartRate || {};
+          const avg = Number(hrObj.beatsPerMinuteAvg ?? hrObj.beatsPerMinuteMean ?? hrObj.averageBeatsPerMinute ?? 0);
+          if (dk && avg > 0) metrics.hr[dk] = Math.round(avg);
+        });
+      }
+    } catch (err) {
+      warnings.push("heart rate");
+      console.warn("Heart rate dailyRollUp failed:", err);
+    }
+
+    // 4. Resting heart rate (daily-resting-heart-rate)
+    try {
+      const rFilter = encodeURIComponent(`daily_resting_heart_rate.date >= "${startDk}" AND daily_resting_heart_rate.date < "${afterEndDk}"`);
+      const rhrRes = await apiFetch(`${base}/daily-resting-heart-rate/dataPoints:reconcile?page_size=100&filter=${rFilter}`, {
+        interactive: false,
+        kind: "health"
+      });
+      (rhrRes.dataPoints || []).forEach((pt) => {
+        const rhr = pt.dailyRestingHeartRate || {};
+        const dk = extractCivilDateKey(rhr.date || pt.civilStartTime, "");
+        const bpm = Number(rhr.beatsPerMinute ?? 0);
+        if (dk && bpm > 0) metrics.rhr[dk] = Math.round(bpm);
+      });
+    } catch (err) {
+      warnings.push("resting HR");
+      console.warn("Resting HR failed:", err);
+    }
+
+    // 5. Sleep duration (hours, paginated 25/page, filtered by civil_end_time)
+    try {
+      const sFilter = encodeURIComponent(
+        `sleep.interval.civil_end_time >= "${startDk}T00:00:00" AND sleep.interval.civil_end_time < "${afterEndDk}T00:00:00"`
+      );
+      const sleepMinsByDk = {};
+      let pageToken = "";
+      for (let page = 0; page < 10; page++) {
+        const qs = `page_size=25&filter=${sFilter}${pageToken ? `&page_token=${encodeURIComponent(pageToken)}` : ""}`;
+        const slRes = await apiFetch(`${base}/sleep/dataPoints:reconcile?${qs}`, {
+          interactive: false,
+          kind: "health"
+        });
+        const pts = slRes.dataPoints || [];
+        pts.forEach((pt) => {
+          const sl = pt.sleep || {};
+          const dk = extractCivilDateKey(sl.interval?.civilEndTime || sl.interval?.endTime, "");
+          let mins = Number(sl.summary?.minutesAsleep ?? sl.summary?.minutesInSleepPeriod ?? 0);
+          if (!mins && sl.interval?.startTime && sl.interval?.endTime) {
+            const diffMin = (Date.parse(sl.interval.endTime) - Date.parse(sl.interval.startTime)) / 60000;
+            if (diffMin > 0) mins = diffMin;
+          }
+          if (dk && mins > 0) {
+            sleepMinsByDk[dk] = (sleepMinsByDk[dk] || 0) + mins;
+          }
+        });
+        pageToken = slRes.nextPageToken || "";
+        if (!pageToken || !pts.length) break;
+      }
+      Object.keys(sleepMinsByDk).forEach((dk) => {
+        metrics.sleep[dk] = Number((sleepMinsByDk[dk] / 60).toFixed(2));
+      });
+    } catch (err) {
+      warnings.push("sleep");
+      console.warn("Sleep fetch failed:", err);
+    }
+
+    // 6. Weight (weightGrams -> lb or kg)
+    try {
+      const wFilter = encodeURIComponent(
+        `weight.sample_time.civil_time >= "${startDk}T00:00:00" AND weight.sample_time.civil_time < "${afterEndDk}T00:00:00"`
+      );
+      const wRes = await apiFetch(`${base}/weight/dataPoints?page_size=100&filter=${wFilter}`, {
+        interactive: false,
+        kind: "health"
+      });
+      (wRes.dataPoints || []).forEach((pt) => {
+        const w = pt.weight || {};
+        const dk = extractCivilDateKey(w.sampleTime?.civilTime || w.sampleTime?.physicalTime, "");
+        const grams = Number(w.weightGrams ?? 0);
+        if (dk && grams > 0) {
+          const val = weightUnit === "kg" ? grams / 1000 : grams / 453.59237;
+          metrics.weight[dk] = Number(val.toFixed(1));
+        }
+      });
+    } catch (err) {
+      warnings.push("weight");
+      console.warn("Weight fetch failed:", err);
+    }
+
+    return { metrics, warnings };
+  }
+
   /**
    * Google Drive REST API v3 backup & restore inside private appDataFolder.
    */
@@ -502,6 +707,7 @@
     ensureToken,
     syncHealthForDate,
     syncHealthRange,
+    syncDailyHealthMetrics,
     backupToDrive,
     restoreFromDrive
   };
