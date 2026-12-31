@@ -3358,153 +3358,7 @@
         ui.month = today.getMonth();
         ui.selectedCalDate = todayKey();
         haptic(8);
-        // One-Off Event Modal
-    let evModalTag = "Personal";
-    let evModalColor = "#D9B46A";
-
-    function renderEventModalControls() {
-      document.querySelectorAll("#eventTagChoice button").forEach((b) => {
-        b.classList.toggle("selected", b.dataset.evTag === evModalTag);
-      });
-      document.getElementById("eventColorSwatches").innerHTML = PALETTE.map((c) =>
-        `<div class="swatch ${c.hex === evModalColor ? "selected" : ""}" style="background:${c.hex}" data-ev-color="${c.hex}"></div>`
-      ).join("");
-      document.querySelectorAll("[data-ev-color]").forEach((s) => {
-        s.addEventListener("click", () => { evModalColor = s.dataset.evColor; renderEventModalControls(); });
-      });
-    }
-
-    function openEventModal(eventId = null, defaultDate = todayKey()) {
-      ui.editingEventId = eventId;
-      const existing = eventId ? (data.events || []).find((e) => e.id === eventId) : null;
-      document.getElementById("eventModalTitle").textContent = existing ? "Edit Event" : "New One-Off Event";
-      document.getElementById("eventTitleInput").value = existing ? existing.title : "";
-      document.getElementById("eventDateInput").value = existing ? existing.date : defaultDate;
-      document.getElementById("eventTimeInput").value = existing?.time || "";
-      document.getElementById("eventNotesInput").value = existing?.notes || "";
-      evModalTag = existing?.tag || "Personal";
-      evModalColor = existing?.color || "#D9B46A";
-      document.getElementById("deleteEventBtn").style.display = existing ? "block" : "none";
-      renderEventModalControls();
-      document.getElementById("eventModal").classList.add("open");
-    }
-
-    document.querySelectorAll("#eventTagChoice button").forEach((btn) => {
-      btn.addEventListener("click", () => { evModalTag = btn.dataset.evTag; renderEventModalControls(); });
-    });
-
-    document.getElementById("saveEventBtn")?.addEventListener("click", () => {
-      const title = document.getElementById("eventTitleInput").value.trim();
-      const date = document.getElementById("eventDateInput").value;
-      if (!title || !date) { showToast("Please enter an event title and date"); return; }
-      data.events = data.events || [];
-      const payload = {
-        title,
-        date,
-        time: document.getElementById("eventTimeInput").value || "",
-        tag: evModalTag,
-        color: evModalColor,
-        notes: document.getElementById("eventNotesInput").value.trim()
-      };
-      if (ui.editingEventId) {
-        const idx = data.events.findIndex((e) => e.id === ui.editingEventId);
-        if (idx >= 0) data.events[idx] = Object.assign({}, data.events[idx], payload);
-        showToast("Event updated");
-      } else {
-        data.events.push(Object.assign({ id: `ev_${Date.now()}` }, payload));
-        showToast("Event added to calendar");
-      }
-      ui.selectedCalDate = date;
-      saveData();
-      document.getElementById("eventModal").classList.remove("open");
-      document.getElementById("washiStrip")?.addEventListener("click", () => {
-      const cur = getActiveWashiStyle();
-      const idx = WASHI_STYLES.findIndex((w) => w.id === cur.id);
-      const next = WASHI_STYLES[(idx + 1) % WASHI_STYLES.length];
-      data.settings.washiStyle = next.id;
-      saveData();
-      updateMasthead(
-        (ui.tab === "habits" && !ui.selectedHabitId) ? today.getMonth() : ui.month,
-        (ui.tab === "habits" && !ui.selectedHabitId) ? today.getFullYear() : ui.year,
-        (ui.tab === "calendar" && ui.calendarMode === "year") ? "Year Overview" : (ui.tab === "calendar" && ui.calendarMode === "events") ? "Events" : null
-      );
-      haptic(8);
-      showToast(`Washi style: ${next.label}`);
-    });
-
-    document.getElementById("specialThemeSelect")?.addEventListener("change", (e) => {
-      data.settings.specialTheme = e.target.value;
-      saveData();
-      __lastMastheadSeason = null;
-      render();
-      showToast(e.target.value === "auto" ? "Logo set to auto holiday mode" : "Special-day logo preview active!");
-    });
-
-    render();
-    });
-
-    document.getElementById("deleteEventBtn")?.addEventListener("click", () => {
-      if (!ui.editingEventId) return;
-      data.events = (data.events || []).filter((e) => e.id !== ui.editingEventId);
-      saveData();
-      document.getElementById("eventModal").classList.remove("open");
-      showToast("Event removed");
-      render();
-    });
-
-    // Weight Log Modal
-    let modalWeightUnit = data.settings?.weightUnit || "lb";
-    function syncWeightUnitUI() {
-      document.getElementById("weightUnitLabel").textContent = `Weight (${modalWeightUnit})`;
-      document.querySelectorAll("#weightUnitChoice button").forEach((b) => {
-        b.classList.toggle("selected", b.dataset.wUnit === modalWeightUnit);
-      });
-    }
-    function openWeightModal(defaultDate = todayKey()) {
-      modalWeightUnit = data.settings?.weightUnit || "lb";
-      document.getElementById("weightDateInput").value = defaultDate;
-      const existing = data.metrics?.weight?.[defaultDate];
-      document.getElementById("weightValInput").value = existing !== undefined ? existing : "";
-      document.getElementById("deleteWeightBtn").style.display = existing !== undefined ? "block" : "none";
-      syncWeightUnitUI();
-      document.getElementById("weightModal").classList.add("open");
-    }
-    document.querySelectorAll("#weightUnitChoice button").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        modalWeightUnit = btn.dataset.wUnit;
-        syncWeightUnitUI();
-      });
-    });
-    document.getElementById("weightDateInput")?.addEventListener("change", (e) => {
-      const existing = data.metrics?.weight?.[e.target.value];
-      document.getElementById("weightValInput").value = existing !== undefined ? existing : "";
-      document.getElementById("deleteWeightBtn").style.display = existing !== undefined ? "block" : "none";
-    });
-    document.getElementById("saveWeightBtn")?.addEventListener("click", () => {
-      const dk = document.getElementById("weightDateInput").value;
-      const val = parseFloat(document.getElementById("weightValInput").value);
-      if (!dk || isNaN(val) || val <= 0) { showToast("Enter a valid date and weight"); return; }
-      data.metrics = data.metrics || { weight: {} };
-      data.metrics.weight = data.metrics.weight || {};
-      data.metrics.weight[dk] = Math.round(val * 10) / 10;
-      data.settings.weightUnit = modalWeightUnit;
-      saveData();
-      document.getElementById("weightModal").classList.remove("open");
-      showToast(`Saved ${val.toFixed(1)} ${modalWeightUnit} for ${dk}`);
-      render();
-    });
-    document.getElementById("deleteWeightBtn")?.addEventListener("click", () => {
-      const dk = document.getElementById("weightDateInput").value;
-      if (data.metrics?.weight?.[dk] !== undefined) {
-        delete data.metrics.weight[dk];
-        saveData();
-        document.getElementById("weightModal").classList.remove("open");
-        showToast("Weight entry removed");
         render();
-      }
-    });
-
-    render();
       });
       document.getElementById("resetDayToTodayBtn")?.addEventListener("click", () => {
         ui.year = today.getFullYear();
@@ -4342,6 +4196,155 @@
     });
     window.addEventListener("load", () => {
       setTimeout(maybeAutoSyncHealth, 1200);
+    });
+
+    // One-Off Event Modal (top-level)
+    let evModalTag = "Personal";
+    let evModalColor = "#D9B46A";
+
+    function renderEventModalControls() {
+      document.querySelectorAll("#eventTagChoice button").forEach((b) => {
+        b.classList.toggle("selected", b.dataset.evTag === evModalTag);
+      });
+      const swWrap = document.getElementById("eventColorSwatches");
+      if (!swWrap) return;
+      swWrap.innerHTML = PALETTE.map((col) =>
+        `<div class="swatch ${col.hex === evModalColor ? "selected" : ""}" style="background:${col.hex}" data-ev-color="${col.hex}"></div>`
+      ).join("");
+      document.querySelectorAll("[data-ev-color]").forEach((s) => {
+        s.addEventListener("click", () => { evModalColor = s.dataset.evColor; renderEventModalControls(); });
+      });
+    }
+
+    function openEventModal(eventId = null, defaultDate = todayKey()) {
+      ui.editingEventId = eventId;
+      const existing = eventId ? (data.events || []).find((e) => e.id === eventId) : null;
+      document.getElementById("eventModalTitle").textContent = existing ? "Edit Event" : "New One-Off Event";
+      document.getElementById("eventTitleInput").value = existing ? existing.title : "";
+      document.getElementById("eventDateInput").value = existing ? existing.date : defaultDate;
+      document.getElementById("eventTimeInput").value = existing?.time || "";
+      document.getElementById("eventNotesInput").value = existing?.notes || "";
+      evModalTag = existing?.tag || "Personal";
+      evModalColor = existing?.color || "#D9B46A";
+      document.getElementById("deleteEventBtn").style.display = existing ? "block" : "none";
+      renderEventModalControls();
+      document.getElementById("eventModal").classList.add("open");
+    }
+
+    document.querySelectorAll("#eventTagChoice button").forEach((btn) => {
+      btn.addEventListener("click", () => { evModalTag = btn.dataset.evTag; renderEventModalControls(); });
+    });
+
+    document.getElementById("saveEventBtn")?.addEventListener("click", () => {
+      const title = document.getElementById("eventTitleInput").value.trim();
+      const date = document.getElementById("eventDateInput").value;
+      if (!title || !date) { showToast("Please enter an event title and date"); return; }
+      data.events = data.events || [];
+      const payload = {
+        title,
+        date,
+        time: document.getElementById("eventTimeInput").value || "",
+        tag: evModalTag,
+        color: evModalColor,
+        notes: document.getElementById("eventNotesInput").value.trim()
+      };
+      if (ui.editingEventId) {
+        const idx = data.events.findIndex((e) => e.id === ui.editingEventId);
+        if (idx >= 0) data.events[idx] = Object.assign({}, data.events[idx], payload);
+        showToast("Event updated");
+      } else {
+        data.events.push(Object.assign({ id: `ev_${Date.now()}` }, payload));
+        showToast("Event added to calendar");
+      }
+      ui.selectedCalDate = date;
+      saveData();
+      document.getElementById("eventModal").classList.remove("open");
+      render();
+    });
+
+    document.getElementById("deleteEventBtn")?.addEventListener("click", () => {
+      if (!ui.editingEventId) return;
+      data.events = (data.events || []).filter((e) => e.id !== ui.editingEventId);
+      saveData();
+      document.getElementById("eventModal").classList.remove("open");
+      showToast("Event removed");
+      render();
+    });
+
+    // Weight Log Modal (top-level)
+    let modalWeightUnit = data.settings?.weightUnit || "lb";
+    function syncWeightUnitUI() {
+      document.getElementById("weightUnitLabel").textContent = `Weight (${modalWeightUnit})`;
+      document.querySelectorAll("#weightUnitChoice button").forEach((b) => {
+        b.classList.toggle("selected", b.dataset.wUnit === modalWeightUnit);
+      });
+    }
+    function openWeightModal(defaultDate = todayKey()) {
+      modalWeightUnit = data.settings?.weightUnit || "lb";
+      document.getElementById("weightDateInput").value = defaultDate;
+      const existing = data.metrics?.weight?.[defaultDate];
+      document.getElementById("weightValInput").value = existing !== undefined ? existing : "";
+      document.getElementById("deleteWeightBtn").style.display = existing !== undefined ? "block" : "none";
+      syncWeightUnitUI();
+      document.getElementById("weightModal").classList.add("open");
+    }
+    document.querySelectorAll("#weightUnitChoice button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        modalWeightUnit = btn.dataset.wUnit;
+        syncWeightUnitUI();
+      });
+    });
+    document.getElementById("weightDateInput")?.addEventListener("change", (e) => {
+      const existing = data.metrics?.weight?.[e.target.value];
+      document.getElementById("weightValInput").value = existing !== undefined ? existing : "";
+      document.getElementById("deleteWeightBtn").style.display = existing !== undefined ? "block" : "none";
+    });
+    document.getElementById("saveWeightBtn")?.addEventListener("click", () => {
+      const dk = document.getElementById("weightDateInput").value;
+      const val = parseFloat(document.getElementById("weightValInput").value);
+      if (!dk || isNaN(val) || val <= 0) { showToast("Enter a valid date and weight"); return; }
+      data.metrics = data.metrics || { weight: {} };
+      data.metrics.weight = data.metrics.weight || {};
+      data.metrics.weight[dk] = Math.round(val * 10) / 10;
+      data.settings.weightUnit = modalWeightUnit;
+      saveData();
+      document.getElementById("weightModal").classList.remove("open");
+      showToast(`Saved ${val.toFixed(1)} ${modalWeightUnit} for ${dk}`);
+      render();
+    });
+    document.getElementById("deleteWeightBtn")?.addEventListener("click", () => {
+      const dk = document.getElementById("weightDateInput").value;
+      if (data.metrics?.weight?.[dk] !== undefined) {
+        delete data.metrics.weight[dk];
+        saveData();
+        document.getElementById("weightModal").classList.remove("open");
+        showToast("Weight entry removed");
+        render();
+      }
+    });
+
+    // Rotating washi sticker style + special-day logo theme preview (top-level)
+    document.getElementById("washiStrip")?.addEventListener("click", () => {
+      const cur = getActiveWashiStyle();
+      const idx = WASHI_STYLES.findIndex((w) => w.id === cur.id);
+      const next = WASHI_STYLES[(idx + 1) % WASHI_STYLES.length];
+      data.settings.washiStyle = next.id;
+      saveData();
+      updateMasthead(
+        (ui.tab === "habits" && !ui.selectedHabitId) ? today.getMonth() : ui.month,
+        (ui.tab === "habits" && !ui.selectedHabitId) ? today.getFullYear() : ui.year,
+        (ui.tab === "calendar" && ui.calendarMode === "year") ? "Year Overview" : (ui.tab === "calendar" && ui.calendarMode === "events") ? "Events" : null
+      );
+      haptic(8);
+      showToast(`Washi style: ${next.label}`);
+    });
+
+    document.getElementById("specialThemeSelect")?.addEventListener("change", (e) => {
+      data.settings.specialTheme = e.target.value;
+      saveData();
+      __lastMastheadSeason = null;
+      render();
+      showToast(e.target.value === "auto" ? "Logo set to auto holiday mode" : "Special-day logo preview active!");
     });
   </script>
 </body>
