@@ -1,4 +1,4 @@
-﻿const CACHE = "bujo-habits-v17";
+﻿const CACHE = "bujo-habits-v18";
 const ASSETS = [
   "./", "./index.html", "./manifest.json", "./icon.svg",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
