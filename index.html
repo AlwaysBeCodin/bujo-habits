@@ -1434,6 +1434,95 @@
       margin-top: 10px;
     }
 
+    /* Special-day thematic logo emblem */
+    .brand-logo-badge {
+      position: absolute;
+      right: -5px;
+      bottom: -5px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #1B1B20;
+      border: 1.5px solid rgba(242, 215, 168, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      line-height: 1;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+      animation: twinkleSoft 3.6s ease-in-out infinite;
+    }
+    .brand-logo-wrap.special .brand-logo-badge { display: flex; }
+    .special-day-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: var(--bg);
+      background: linear-gradient(135deg, #F5D9A6, #E6A98A);
+      padding: 2px 7px;
+      border-radius: 99px;
+      margin-left: 4px;
+      box-shadow: 0 2px 8px rgba(230, 169, 138, 0.35);
+    }
+
+    /* 6 Rotating Washi Tape / Sticker Styles */
+    .masthead-washi-wrap { cursor: pointer; transition: transform 0.2s ease, background 0.25s ease, border-color 0.25s ease; }
+    .masthead-washi-wrap:active { transform: scale(0.985) rotate(0deg); }
+    .washi-botanical {
+      background: linear-gradient(90deg, rgba(134,184,154,0.16), rgba(24,24,27,0.62) 35%, rgba(24,24,27,0.62) 65%, rgba(230,169,138,0.16));
+      border-top-color: rgba(230,169,138,0.34);
+      border-bottom-color: rgba(134,184,154,0.30);
+      transform: rotate(-0.45deg);
+    }
+    .washi-starry {
+      background:
+        radial-gradient(circle at 14% 40%, rgba(245,217,166,0.65) 1px, transparent 1.6px),
+        radial-gradient(circle at 38% 68%, rgba(244,244,245,0.55) 0.9px, transparent 1.5px),
+        radial-gradient(circle at 64% 32%, rgba(217,180,106,0.7) 1.1px, transparent 1.8px),
+        radial-gradient(circle at 86% 62%, rgba(244,244,245,0.5) 1px, transparent 1.6px),
+        linear-gradient(90deg, rgba(122,162,196,0.28), rgba(24,24,34,0.78) 50%, rgba(168,156,200,0.26));
+      border-top-color: rgba(122,162,196,0.45);
+      border-bottom-color: rgba(217,180,106,0.32);
+      transform: rotate(0.4deg);
+    }
+    .washi-gingham {
+      background:
+        repeating-linear-gradient(90deg, rgba(230,169,138,0.10) 0 12px, transparent 12px 24px),
+        repeating-linear-gradient(180deg, rgba(217,180,106,0.08) 0 12px, transparent 12px 24px),
+        rgba(24,24,27,0.68);
+      border-top-color: rgba(230,169,138,0.36);
+      border-bottom-color: rgba(217,180,106,0.32);
+      transform: rotate(-0.35deg);
+    }
+    .washi-diagonal {
+      background:
+        repeating-linear-gradient(-45deg, rgba(134,184,154,0.14) 0 6px, transparent 6px 14px),
+        rgba(24,24,27,0.70);
+      border-top-color: rgba(134,184,154,0.42);
+      border-bottom-color: rgba(134,184,154,0.28);
+      transform: rotate(0.3deg);
+    }
+    .washi-lace {
+      background:
+        radial-gradient(circle at 50% 100%, rgba(168,156,200,0.30) 2.2px, transparent 2.6px) 0 0 / 14px 100% repeat-x,
+        linear-gradient(90deg, rgba(168,156,200,0.20), rgba(24,24,29,0.70) 50%, rgba(168,156,200,0.20));
+      border-top-color: rgba(168,156,200,0.42);
+      border-bottom-color: rgba(168,156,200,0.34);
+      transform: rotate(-0.5deg);
+    }
+    .washi-floral {
+      background:
+        radial-gradient(circle at 8% 50%, rgba(230,169,138,0.30) 0 8px, transparent 14px),
+        radial-gradient(circle at 92% 50%, rgba(212,123,123,0.26) 0 8px, transparent 14px),
+        linear-gradient(90deg, rgba(212,123,123,0.16), rgba(28,24,27,0.68) 50%, rgba(230,169,138,0.18));
+      border-top-color: rgba(212,123,123,0.38);
+      border-bottom-color: rgba(230,169,138,0.34);
+      transform: rotate(0.35deg);
+    }
+
     /* Health Metric Trend Chart */
     .chart-card {
       background: rgba(28, 28, 34, 0.72);
@@ -1608,8 +1697,9 @@
       <div class="masthead-inner">
         <div class="masthead-top">
           <div class="brand" id="brandHomeBtn" title="Back to Habits home">
-            <div class="brand-logo-wrap">
+            <div class="brand-logo-wrap" id="brandLogoWrap">
               <img class="brand-logo" src="./icon-192.png" alt="BuJo Habits logo" />
+              <span class="brand-logo-badge" id="brandLogoBadge"></span>
             </div>
             <div class="brand-text">
               <h1>BuJo Habits</h1>
@@ -1632,7 +1722,7 @@
             </button>
           </div>
         </div>
-        <div class="masthead-washi-wrap">
+        <div class="masthead-washi-wrap washi-botanical" id="washiStrip" title="Tap to rotate washi sticker style">
           <span class="washi-season" id="washiSeason">❄ Winter</span>
           <span class="washi-center-dots">· ✦ ·</span>
           <span class="washi-month-wrap">
@@ -1806,6 +1896,20 @@
         <div class="field" style="margin-bottom:0;">
           <label>Reminder time (shows banner if habits remain)</label>
           <input class="input" type="time" id="reminderTimeInput" />
+        </div>
+        <div class="field" style="margin:10px 0 0;">
+          <label>Special-Day Logo Theme (auto-activates on holidays)</label>
+          <select class="input" id="specialThemeSelect" style="padding:8px 10px;font-size:12px;">
+            <option value="auto">Auto (by date)</option>
+            <option value="newyear">🎆 New Year</option>
+            <option value="valentine">💌 Valentine's Day</option>
+            <option value="spring">🌸 Spring Equinox</option>
+            <option value="earth">🌍 Earth Day</option>
+            <option value="solstice_summer">☀ Summer Solstice</option>
+            <option value="diwali">🪔 Diwali / Lights</option>
+            <option value="halloween">🎃 Halloween</option>
+            <option value="christmas">🎄 Winter Holidays</option>
+          </select>
         </div>
       </div>
 
@@ -2269,6 +2373,59 @@
 
     function activeHabits() { return data.habits.filter((h) => !h.archived); }
 
+    const WASHI_STYLES = [
+      { id: "botanical", cls: "washi-botanical", label: "Botanical Gold" },
+      { id: "starry", cls: "washi-starry", label: "Starry Midnight" },
+      { id: "gingham", cls: "washi-gingham", label: "Pastel Gingham" },
+      { id: "diagonal", cls: "washi-diagonal", label: "Sage Ribbon" },
+      { id: "lace", cls: "washi-lace", label: "Lavender Lace" },
+      { id: "floral", cls: "washi-floral", label: "Blush Floral" }
+    ];
+    const CALENDAR_ART_LIBRARY = {
+      Winter: { url: "./art/cal-winter.jpg", accent: "#7AA2C4" },
+      Spring: { url: "./art/cal-spring.jpg", accent: "#E6A98A" },
+      Summer: { url: "./art/cal-summer.jpg", accent: "#D9B46A" },
+      Autumn: { url: "./art/cal-autumn.jpg", accent: "#D99B6A" }
+    };
+    const SPECIAL_DAY_THEMES = {
+      newyear: { label: "New Year", badge: "🎆", frame: "linear-gradient(135deg, #F5D9A6, #7AA2C4, #E6A98A)", glyphs: ["🎆", "✦", "·", "✨"] },
+      valentine: { label: "Valentine's", badge: "💌", frame: "linear-gradient(135deg, #D47B7B, #E6A98A, #F5D9A6)", glyphs: ["♡", "✦", "·", "🌸"] },
+      spring: { label: "Spring Equinox", badge: "🌸", frame: "linear-gradient(135deg, #E6A98A, #86B89A, #F5D9A6)", glyphs: ["🌸", "✿", "·", "✦"] },
+      earth: { label: "Earth Day", badge: "🌍", frame: "linear-gradient(135deg, #86B89A, #7AA2C4, #D9B46A)", glyphs: ["🌿", "✦", "·", "🍃"] },
+      solstice_summer: { label: "Solstice", badge: "☀", frame: "linear-gradient(135deg, #D9B46A, #E6A98A, #F5D9A6)", glyphs: ["☀", "✧", "·", "✦"] },
+      diwali: { label: "Festival of Lights", badge: "🪔", frame: "linear-gradient(135deg, #D9B46A, #E6A98A, #A89CC8)", glyphs: ["🪔", "✦", "✨", "·"] },
+      halloween: { label: "Autumn Night", badge: "🎃", frame: "linear-gradient(135deg, #E6A98A, #A89CC8, #D9B46A)", glyphs: ["🌙", "✦", "🍂", "·"] },
+      christmas: { label: "Holidays", badge: "🎄", frame: "linear-gradient(135deg, #86B89A, #D47B7B, #F5D9A6)", glyphs: ["❄", "✦", "🎄", "·"] }
+    };
+
+    function getSpecialDayTheme(dObj) {
+      const override = data.settings?.specialTheme;
+      if (override && override !== "auto" && SPECIAL_DAY_THEMES[override]) {
+        return SPECIAL_DAY_THEMES[override];
+      }
+      const m = dObj.getMonth() + 1;
+      const d = dObj.getDate();
+      if ((m === 12 && d === 31) || (m === 1 && d <= 2)) return SPECIAL_DAY_THEMES.newyear;
+      if (m === 2 && d === 14) return SPECIAL_DAY_THEMES.valentine;
+      if (m === 3 && (d === 20 || d === 21)) return SPECIAL_DAY_THEMES.spring;
+      if (m === 4 && d === 22) return SPECIAL_DAY_THEMES.earth;
+      if (m === 6 && (d === 20 || d === 21)) return SPECIAL_DAY_THEMES.solstice_summer;
+      if (m === 10 && d === 31) return SPECIAL_DAY_THEMES.halloween;
+      if (m === 12 && (d === 24 || d === 25)) return SPECIAL_DAY_THEMES.christmas;
+      return null;
+    }
+
+    function getActiveWashiStyle() {
+      const saved = data.settings?.washiStyle;
+      if (saved) {
+        const match = WASHI_STYLES.find((w) => w.id === saved);
+        if (match) return match;
+      }
+      const start = new Date(today.getFullYear(), 0, 0);
+      const dayOfYear = Math.floor((today - start) / 86400000);
+      return WASHI_STYLES[dayOfYear % WASHI_STYLES.length];
+    }
+
     let __lastMastheadSeason = null;
     function updateMasthead(mIdx, yNum, labelOverride) {
       const mm = pad(mIdx + 1);
@@ -2281,17 +2438,43 @@
           bgEl.src = src;
         }
       }
+      const special = getSpecialDayTheme(today);
+      const washi = getActiveWashiStyle();
+      const washiEl = document.getElementById("washiStrip");
+      if (washiEl) {
+        WASHI_STYLES.forEach((w) => washiEl.classList.remove(w.cls));
+        washiEl.classList.add(washi.cls);
+      }
+
+      const logoWrap = document.getElementById("brandLogoWrap");
+      const logoBadge = document.getElementById("brandLogoBadge");
+      if (logoWrap && logoBadge) {
+        if (special) {
+          logoWrap.classList.add("special");
+          logoWrap.style.background = special.frame;
+          logoBadge.textContent = special.badge;
+        } else {
+          logoWrap.classList.remove("special");
+          logoWrap.style.background = "";
+          logoBadge.textContent = "";
+        }
+      }
+
       const sEl = document.getElementById("washiSeason");
-      if (sEl) sEl.textContent = `${season.icon} ${season.name}`;
+      if (sEl) {
+        sEl.innerHTML = `${season.icon} ${season.name}${special ? `<span class="special-day-chip">${special.badge} ${special.label}</span>` : ""}`;
+      }
       const mEl = document.getElementById("washiMonth");
       if (mEl) mEl.textContent = labelOverride || MONTHS_FULL[mIdx];
       const yEl = document.getElementById("washiYear");
       if (yEl) yEl.textContent = yNum;
 
+      const pKey = `${season.name}_${special ? special.label : "none"}`;
       const pWrap = document.getElementById("mastheadParticles");
-      if (pWrap && __lastMastheadSeason !== season.name) {
-        __lastMastheadSeason = season.name;
-        const glyphs = season.name === "Winter" ? ["❄", "✦", "·", "❅"]
+      if (pWrap && __lastMastheadSeason !== pKey) {
+        __lastMastheadSeason = pKey;
+        const glyphs = special ? special.glyphs
+          : season.name === "Winter" ? ["❄", "✦", "·", "❅"]
           : season.name === "Spring" ? ["🌸", "✦", "·", "✿"]
           : season.name === "Summer" ? ["✦", "☀", "·", "✧"]
           : ["🍂", "✦", "·", "🍁"];
@@ -3010,7 +3193,7 @@
           <span class="period-title">${MONTHS_FULL[ui.month]} ${ui.year}</span>
           <button class="nav-arrow" id="nextMonth" aria-label="Next month">›</button>
         </div>
-        <section class="card" style="padding:12px;background-image:linear-gradient(160deg, rgba(28,28,34,0.82) 0%, rgba(22,22,27,0.72) 55%, rgba(22,22,27,0.84) 100%), url('./doodles/${pad(ui.month + 1)}.jpg');background-size:cover;background-position:center bottom;border-color:rgba(230,169,138,0.24);">
+        <section class="card" style="padding:12px;background-image:linear-gradient(180deg, rgba(20,20,24,0.34) 0%, rgba(20,20,24,0.20) 50%, rgba(20,20,24,0.38) 100%), url('${(CALENDAR_ART_LIBRARY[getSeasonInfo(ui.month).name] || CALENDAR_ART_LIBRARY.Winter).url}');background-size:cover;background-position:center;border-color:${(CALENDAR_ART_LIBRARY[getSeasonInfo(ui.month).name] || CALENDAR_ART_LIBRARY.Winter).accent}66;">
           <div class="weekdays">${DOW_LABELS.map((w) => `<span>${w}</span>`).join("")}</div>
           <div class="cal-grid" style="gap:4px;">${cells}</div>
         </section>
@@ -3234,7 +3417,30 @@
       ui.selectedCalDate = date;
       saveData();
       document.getElementById("eventModal").classList.remove("open");
+      document.getElementById("washiStrip")?.addEventListener("click", () => {
+      const cur = getActiveWashiStyle();
+      const idx = WASHI_STYLES.findIndex((w) => w.id === cur.id);
+      const next = WASHI_STYLES[(idx + 1) % WASHI_STYLES.length];
+      data.settings.washiStyle = next.id;
+      saveData();
+      updateMasthead(
+        (ui.tab === "habits" && !ui.selectedHabitId) ? today.getMonth() : ui.month,
+        (ui.tab === "habits" && !ui.selectedHabitId) ? today.getFullYear() : ui.year,
+        (ui.tab === "calendar" && ui.calendarMode === "year") ? "Year Overview" : (ui.tab === "calendar" && ui.calendarMode === "events") ? "Events" : null
+      );
+      haptic(8);
+      showToast(`Washi style: ${next.label}`);
+    });
+
+    document.getElementById("specialThemeSelect")?.addEventListener("change", (e) => {
+      data.settings.specialTheme = e.target.value;
+      saveData();
+      __lastMastheadSeason = null;
       render();
+      showToast(e.target.value === "auto" ? "Logo set to auto holiday mode" : "Special-day logo preview active!");
+    });
+
+    render();
     });
 
     document.getElementById("deleteEventBtn")?.addEventListener("click", () => {
@@ -3880,7 +4086,7 @@
     function openBackupModal() {
       document.getElementById("hapticsCheck").checked = data.settings.haptics !== false;
       document.getElementById("reminderEnabledCheck").checked = !!data.settings.reminderEnabled;
-      document.getElementById("reminderTimeInput").value = data.settings.reminderTime || "20:30";
+      document.getElementById("reminderTimeInput").value = data.settings.reminderTime || "20:30"; const stSel = document.getElementById("specialThemeSelect"); if (stSel) stSel.value = data.settings.specialTheme || "auto";
 
       const archived = data.habits.filter((h) => h.archived);
       document.getElementById("archivedSection").innerHTML = archived.length

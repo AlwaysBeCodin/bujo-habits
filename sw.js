@@ -1,10 +1,10 @@
-﻿const CACHE = "bujo-habits-v15";
+﻿const CACHE = "bujo-habits-v16";
 const ASSETS = [
   "./", "./index.html", "./manifest.json", "./icon.svg",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
   "./art/bg-journal.jpg", "./art/hero.jpg", "./art/spiritual.jpg",
   "./art/fitness.jpg", "./art/mindfulness.jpg", "./art/wellness.jpg",
-  "./art/creative.jpg", "./art/nature.jpg", "./art/focus.jpg", "./art/home.jpg",
+  "./art/creative.jpg", "./art/nature.jpg", "./art/focus.jpg", "./art/home.jpg", "./art/cal-winter.jpg", "./art/cal-spring.jpg", "./art/cal-summer.jpg", "./art/cal-autumn.jpg",
   "./config.js", "./google-sync.js"
 ];
 
