@@ -60,7 +60,7 @@
       display: block;
     }
 
-    /* Fixed GPU-composited dot-grid paper layer */
+    /* Fixed GPU-composited dot-grid paper + ambient botanical background art */
     body::before {
       content: "";
       position: fixed;
@@ -68,8 +68,13 @@
       pointer-events: none;
       z-index: 0;
       background-color: var(--bg);
-      background-image: radial-gradient(var(--dot) 1.15px, transparent 1.15px);
-      background-size: 22px 22px;
+      background-image:
+        linear-gradient(180deg, rgba(24, 24, 27, 0.55) 0%, rgba(24, 24, 27, 0.28) 55%, rgba(24, 24, 27, 0.45) 100%),
+        url('./art/bg-journal.jpg'),
+        radial-gradient(var(--dot) 1.15px, transparent 1.15px);
+      background-size: cover, cover, 22px 22px;
+      background-position: center, center bottom, 0 0;
+      background-repeat: no-repeat, no-repeat, repeat;
       transform: translateZ(0);
     }
 
@@ -805,45 +810,47 @@
     }
     .nav-arrow:active { border-color: var(--peach); color: var(--text); }
 
-    /* Calendar Grids */
-    .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 5px; }
-    .weekdays span { text-align: center; font-size: 10px; font-weight: 600; color: var(--dim); }
-    .cal-grid { touch-action: pan-y; display: grid; grid-template-columns: repeat(7, 1fr); gap: clamp(3px, 1.1vw, 5px); }
+    /* Calendar Grids — sleek centered markers with crisp larger numbers */
+    .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 8px; }
+    .weekdays span { text-align: center; font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.4px; }
+    .cal-grid { touch-action: pan-y; display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px 4px; justify-items: center; align-items: center; padding: 4px 0 2px; }
     .day-cell {
       touch-action: pan-y;
-      aspect-ratio: 1;
-      min-height: 38px;
+      width: 39px;
+      height: 39px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-size: clamp(11px, 3vw, 12px);
-      font-weight: 500;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
       color: var(--text);
       cursor: pointer;
       user-select: none;
-      border: 1.2px solid transparent;
+      border: 1.5px solid rgba(244, 244, 245, 0.08);
+      background: rgba(24, 24, 27, 0.38);
       position: relative;
-      transition: transform 0.08s ease;
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
     }
     .day-cell:active { transform: scale(0.88); }
     .day-cell.circle { border-radius: 50%; }
-    .day-cell.rounded { border-radius: 9px; }
-    .day-cell.empty { cursor: default; pointer-events: none; }
-    .day-cell.future { color: var(--dim); }
-    .day-cell.today { border-color: var(--text); }
-    .day-cell.done { color: #18181B; font-weight: 700; }
-    .day-cell.missed { border-color: rgba(212, 123, 123, 0.75); color: var(--coral); }
-    .day-cell.partial { background: rgba(217, 180, 106, 0.35); color: var(--text); font-weight: 600; }
-    .day-cell.freeze { background: rgba(168, 156, 200, 0.28); border-color: rgba(168, 156, 200, 0.65); color: var(--text); }
-    .day-cell.rest { color: var(--dim); font-size: 13px; }
+    .day-cell.rounded { border-radius: 12px; }
+    .day-cell.empty { cursor: default; pointer-events: none; border-color: transparent; background: transparent; }
+    .day-cell.future { color: var(--dim); background: transparent; border-color: rgba(99, 99, 107, 0.16); font-weight: 500; }
+    .day-cell.today { border: 2px solid var(--text); box-shadow: 0 0 0 2px rgba(244, 244, 245, 0.14); }
+    .day-cell.done { color: var(--text); font-weight: 700; }
+    .day-cell.missed { border: 1.5px solid rgba(212, 123, 123, 0.72); background: rgba(212, 123, 123, 0.12); color: var(--coral); }
+    .day-cell.partial { border: 1.5px dashed rgba(217, 180, 106, 0.8); background: rgba(217, 180, 106, 0.22); color: var(--amber); font-weight: 600; }
+    .day-cell.freeze { background: rgba(168, 156, 200, 0.24); border: 1.5px solid rgba(168, 156, 200, 0.72); color: var(--text); font-size: 16px; }
+    .day-cell.rest { color: var(--dim); border-color: transparent; background: transparent; font-size: 14px; }
     .cell-star {
       position: absolute;
-      top: -3px;
-      right: -2px;
-      font-size: 10px;
+      top: -5px;
+      right: -4px;
+      font-size: 11px;
       line-height: 1;
-      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.65));
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8));
     }
 
     /* Unified Calendar Tab Day Cell */
@@ -1058,7 +1065,7 @@
     /* Theme Art Picker inside Habit Modal */
     .theme-art-grid {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       gap: 6px;
     }
     .theme-art-opt {
@@ -1470,12 +1477,17 @@
     ];
     const ICONS = ["🪷", "🏃", "💪", "💧", "📖", "🧘", "😴", "🥗", "✍️", "☀️", "🎧", "🙏", "🚴", "✨"];
     const THEME_ART = [
-      { id: "auto", label: "Auto" },
+      { id: "auto", label: "✨ Auto" },
       { id: "spiritual", label: "🪷 Spirit" },
       { id: "fitness", label: "🏃 Active" },
       { id: "mindfulness", label: "📖 Calm" },
-      { id: "wellness", label: "💧 Fresh" }
+      { id: "wellness", label: "💧 Fresh" },
+      { id: "creative", label: "🎨 Create" },
+      { id: "nature", label: "🌿 Nature" },
+      { id: "focus", label: "⏳ Focus" },
+      { id: "home", label: "🕯 Home" }
     ];
+    const ART_LIBRARY_IDS = ["spiritual", "fitness", "mindfulness", "wellness", "creative", "nature", "focus", "home"];
     const TEMPLATES = [
       { title: "Water 8 Cups", icon: "💧", type: "YES_NO", color: "#7AA2C4", schedule: [1,2,3,4,5,6,7], healthLinked: false, theme: "wellness" },
       { title: "Meditation", icon: "🧘", type: "YES_NO", color: "#A89CC8", schedule: [1,2,3,4,5,6,7], healthLinked: false, theme: "mindfulness" },
@@ -1522,12 +1534,19 @@
     }
 
     function getHabitArt(h) {
-      if (h.theme && h.theme !== "auto") return `./art/${h.theme}.jpg`;
+      if (h.theme && h.theme !== "auto" && ART_LIBRARY_IDS.includes(h.theme)) return `./art/${h.theme}.jpg`;
       const hay = `${h.title || ""} ${h.icon || ""}`.toLowerCase();
       if (/chalisa|prayer|pray|puja|mantra|temple|spirit|gita|shloka|diya|lotus|🪷|🙏/.test(hay)) return "./art/spiritual.jpg";
       if (h.type === "DETAILED" || /exercise|workout|walk|run|step|gym|strength|yoga|cycle|swim|hike|🏃|💪|🚴/.test(hay)) return "./art/fitness.jpg";
-      if (/meditat|read|book|journal|write|sleep|study|tea|calm|gratitude|mind|🧘|📖|✍️|😴|🎧/.test(hay)) return "./art/mindfulness.jpg";
-      return "./art/wellness.jpg";
+      if (/meditat|read|book|journal|write|sleep|study|tea|calm|gratitude|mind|🧘|📖|✍️|😴/.test(hay)) return "./art/mindfulness.jpg";
+      if (/paint|draw|art|music|sing|guitar|piano|craft|sketch|create|dance|podcast|🎧|🎨/.test(hay)) return "./art/creative.jpg";
+      if (/plant|garden|nature|outdoor|sun|bird|park|flower|green|🌿|🌱|☀️/.test(hay)) return "./art/nature.jpg";
+      if (/focus|goal|plan|code|work|budget|save|finance|learn|habit|time|⏳|💡/.test(hay)) return "./art/focus.jpg";
+      if (/home|clean|cook|tidy|bed|skincare|candle|tea|self|cozy|🕯|🏠/.test(hay)) return "./art/home.jpg";
+      if (/water|hydrat|vitamin|salad|fruit|health|fresh|💧|🥗/.test(hay)) return "./art/wellness.jpg";
+      // Deterministic varied pick from the full 8-piece art library
+      const seed = (h.id || h.title || "bujo").split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+      return `./art/${ART_LIBRARY_IDS[seed % ART_LIBRARY_IDS.length]}.jpg`;
     }
 
     function createSeedData() {
@@ -2161,7 +2180,10 @@
         let text = d;
 
         if (isToday) cls += " today";
-        if (st === "DONE") { cls += " done"; style = `background:${h.color};`; }
+        if (st === "DONE") {
+          cls += " done";
+          style = `background:${h.color}36;border-color:${h.color};color:#F4F4F5;box-shadow:0 0 12px ${h.color}26;`;
+        }
         else if (st === "MISSED") cls += " missed";
         else if (st === "PARTIAL") { cls += " partial"; text = `${d}/`; }
         else if (st === "FREEZE") { cls += " freeze"; text = "❄"; }
@@ -2197,6 +2219,7 @@
         : "";
 
       const heroStyle = `border-color:${h.color}55;background-image:linear-gradient(96deg, rgba(24,24,27,0.95) 0%, rgba(24,24,27,0.8) 54%, rgba(24,24,27,0.22) 100%), url('${artUrl}');`;
+      const calCardStyle = `background-image:linear-gradient(155deg, rgba(34,34,39,0.94) 0%, rgba(28,28,33,0.92) 60%, rgba(24,24,27,0.80) 100%), url('${artUrl}');background-size:cover;background-position:right bottom;border-color:${h.color}38;`;
       const isCurrentMonth = ui.year === today.getFullYear() && ui.month === today.getMonth();
 
       return `
@@ -2241,7 +2264,7 @@
           </div>
         </div>
 
-        <section class="card">
+        <section class="card" style="${calCardStyle}">
           <div class="weekdays">${DOW_LABELS.map((w) => `<span>${w}</span>`).join("")}</div>
           <div class="cal-grid">${cells}</div>
           ${footer}
