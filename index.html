@@ -2874,9 +2874,22 @@
         const innerH = H - padT - padB;
         const rawMin = Math.min(...pts.map((p) => p.v));
         const rawMax = Math.max(...pts.map((p) => p.v));
-        const span = Math.max(rawMax - rawMin, mKey === "weight" ? 2 : (mKey === "steps" ? 1000 : 10));
-        const yMin = mKey === "weight" ? Math.floor(rawMin - span * 0.25) : 0;
-        const yMax = Math.ceil(rawMax + span * 0.2);
+        let yMin, yMax;
+        if (mKey === "steps") {
+          const span = Math.max(rawMax, 1000);
+          yMin = 0;
+          yMax = Math.ceil((rawMax + span * 0.12) / 500) * 500;
+        } else {
+          const minSpanMap = { cal: 200, hr: 8, rhr: 6, sleep: 2, weight: 2 };
+          const stepMap = { cal: 50, hr: 2, rhr: 1, sleep: 0.5, weight: 0.5 };
+          const minSpan = minSpanMap[mKey] || 10;
+          const roundStep = stepMap[mKey] || 1;
+          const actualSpan = rawMax - rawMin;
+          const pad = actualSpan < minSpan ? (minSpan - actualSpan) / 2 + minSpan * 0.2 : actualSpan * 0.2;
+          yMin = Math.max(0, Math.floor((rawMin - pad) / roundStep) * roundStep);
+          yMax = Math.ceil((rawMax + pad) / roundStep) * roundStep;
+          if (yMax <= yMin) yMax = yMin + minSpan;
+        }
         const yRange = Math.max(yMax - yMin, 1);
 
         const xOf = (idx) => dates.length <= 1 ? padL + innerW / 2 : padL + (idx / (dates.length - 1)) * innerW;
