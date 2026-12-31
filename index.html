@@ -236,7 +236,10 @@
       font-weight: 700;
       font-style: italic;
       letter-spacing: 0.3px;
-      line-height: 1.02;
+      line-height: 1.26;
+      padding: 2px 6px 8px 2px;
+      margin-bottom: -7px;
+      display: inline-block;
       background: linear-gradient(110deg, #F4F4F5 14%, #F5D9A6 46%, #E6A98A 66%, #F4F4F5 92%);
       background-size: 220% 220%;
       -webkit-background-clip: text;
@@ -1412,6 +1415,143 @@
       margin-top: 10px;
     }
 
+    /* Health Metric Trend Chart */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 13px 13px 11px;
+      margin-bottom: 10px;
+    }
+    .chart-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+    .chart-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.3px;
+    }
+    .chart-range-row {
+      display: inline-flex;
+      gap: 3px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 2px;
+      border-radius: 99px;
+    }
+    .range-pill {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: 99px;
+      cursor: pointer;
+    }
+    .range-pill.active {
+      background: var(--peach);
+      color: var(--bg);
+    }
+    .metric-chip-row {
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+      scrollbar-width: none;
+    }
+    .metric-chip-row::-webkit-scrollbar { display: none; }
+    .metric-tab {
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 99px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .metric-tab.active {
+      color: var(--bg);
+      background: var(--accent, var(--blue));
+      border-color: transparent;
+    }
+    .chart-stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .chart-mini-stat {
+      background: rgba(24, 24, 27, 0.56);
+      border: 1px solid rgba(52, 52, 59, 0.65);
+      border-radius: 10px;
+      padding: 5px 7px;
+      text-align: center;
+    }
+    .chart-mini-stat span {
+      display: block;
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .chart-mini-stat strong {
+      font-size: 13px;
+      color: var(--text);
+      font-weight: 700;
+    }
+    .chart-svg-wrap { width: 100%; overflow: hidden; }
+    .chart-svg-wrap svg { width: 100%; height: auto; display: block; }
+
+    /* One-off Calendar Events */
+    .mini-dot.event-mark {
+      width: 6px;
+      height: 6px;
+      border-radius: 1.5px;
+      transform: rotate(45deg);
+    }
+    .event-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 11px;
+      border-radius: 13px;
+      background: rgba(24, 24, 27, 0.52);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--amber);
+      margin-bottom: 8px;
+    }
+    .event-row:last-child { margin-bottom: 0; }
+    .event-title { font-size: 13.5px; font-weight: 600; color: var(--text); }
+    .event-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .event-tag-badge {
+      display: inline-block;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      padding: 1px 6px;
+      border-radius: 99px;
+      margin-left: 6px;
+      background: rgba(217, 180, 106, 0.16);
+      color: var(--amber);
+      border: 1px solid rgba(217, 180, 106, 0.35);
+    }
+    .event-empty-note {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      padding: 20px 10px;
+    }
+
     .toast {
       position: fixed;
       bottom: calc(138px + var(--safe-bottom));
@@ -1667,6 +1807,84 @@
     </div>
   </div>
 
+  <!-- Add / Edit One-Off Event Modal -->
+  <div class="backdrop" id="eventModal">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2 id="eventModalTitle">New One-Off Event</h2>
+        <button type="button" class="close-x-btn" data-close-modal="eventModal" aria-label="Close">✕</button>
+      </div>
+      <p style="font-size:11px;color:var(--muted);margin:-6px 0 12px;">One-off events appear on your calendar only and are never counted toward habit streaks or analytics.</p>
+      <div class="field">
+        <label>Event Title</label>
+        <input class="input" id="eventTitleInput" placeholder="e.g. Dentist appointment, Dinner, Flight" />
+      </div>
+      <div class="row-2 field">
+        <div>
+          <label>Date</label>
+          <input class="input" id="eventDateInput" type="date" />
+        </div>
+        <div>
+          <label>Time (optional)</label>
+          <input class="input" id="eventTimeInput" type="time" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Category Tag</label>
+        <div class="seg-choice" id="eventTagChoice" style="flex-wrap:wrap;gap:6px;">
+          <button type="button" data-ev-tag="Personal" class="selected">Personal</button>
+          <button type="button" data-ev-tag="Appt">Appt</button>
+          <button type="button" data-ev-tag="Birthday">Birthday</button>
+          <button type="button" data-ev-tag="Travel">Travel</button>
+          <button type="button" data-ev-tag="Errand">Errand</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Color</label>
+        <div class="swatches" id="eventColorSwatches"></div>
+      </div>
+      <div class="field">
+        <label>Notes (optional)</label>
+        <input class="input" id="eventNotesInput" placeholder="Address, link, or reminder..." />
+      </div>
+      <button class="btn-primary" id="saveEventBtn">Save Event</button>
+      <button class="btn-secondary btn-danger" id="deleteEventBtn" style="display:none;">Delete Event</button>
+      <button class="btn-secondary" data-close-modal="eventModal">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Quick Log Body Weight Modal -->
+  <div class="backdrop" id="weightModal">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2>Log Weight</h2>
+        <button type="button" class="close-x-btn" data-close-modal="weightModal" aria-label="Close">✕</button>
+      </div>
+      <div class="row-2 field">
+        <div>
+          <label>Date</label>
+          <input class="input" id="weightDateInput" type="date" />
+        </div>
+        <div>
+          <label id="weightUnitLabel">Weight (lb)</label>
+          <input class="input" id="weightValInput" type="number" step="0.1" min="0" placeholder="142.5" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Unit</label>
+        <div class="seg-choice" id="weightUnitChoice">
+          <button type="button" data-w-unit="lb" class="selected">lb</button>
+          <button type="button" data-w-unit="kg">kg</button>
+        </div>
+      </div>
+      <button class="btn-primary" id="saveWeightBtn">Save Weight</button>
+      <button class="btn-secondary btn-danger" id="deleteWeightBtn" style="display:none;">Remove Entry for Date</button>
+      <button class="btn-secondary" data-close-modal="weightModal">Cancel</button>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -1832,6 +2050,8 @@
         entries,
         logs,
         notes: {},
+        events: [],
+        metrics: { weight: {} },
         settings: {
           haptics: true,
           reminderEnabled: true,
@@ -1846,10 +2066,14 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           parsed.notes = parsed.notes || {};
+          parsed.events = Array.isArray(parsed.events) ? parsed.events : [];
+          parsed.metrics = parsed.metrics || { weight: {} };
+          parsed.metrics.weight = parsed.metrics.weight || {};
           parsed.settings = Object.assign({
             haptics: true,
             reminderEnabled: true,
-            reminderTime: "20:30"
+            reminderTime: "20:30",
+            weightUnit: "lb"
           }, parsed.settings || {});
           return parsed;
         }
@@ -1867,6 +2091,9 @@
       selectedCalDate: todayKey(),
       reorderMode: false,
       showMoreStats: false,
+      chartMetric: "steps",
+      chartRange: "month",
+      editingEventId: null,
       year: today.getFullYear(),
       month: today.getMonth(),
       editingHabitId: null,
@@ -2067,7 +2294,7 @@
       const useHomeDate = ui.tab === "habits" && !ui.selectedHabitId;
       const mIdx = useHomeDate ? today.getMonth() : ui.month;
       const yNum = useHomeDate ? today.getFullYear() : ui.year;
-      const labelOverride = (ui.tab === "calendar" && ui.calendarMode === "year") ? "Year Overview" : null;
+      const labelOverride = (ui.tab === "calendar" && ui.calendarMode === "year") ? "Year Overview" : (ui.tab === "calendar" && ui.calendarMode === "events") ? "Events" : null;
       updateMasthead(mIdx, yNum, labelOverride);
 
       const reorderBtn = document.getElementById("reorderToggleBtn");
@@ -2084,7 +2311,7 @@
         if (ui.selectedHabitId && !selected) ui.selectedHabitId = null;
         container.innerHTML = selected ? renderHabitDetail(selected) : renderHabitsList();
       } else {
-        container.innerHTML = ui.calendarMode === "month" ? renderCalendarMonth() : renderCalendarYear();
+        container.innerHTML = ui.calendarMode === "month" ? renderCalendarMonth() : (ui.calendarMode === "year" ? renderCalendarYear() : renderCalendarEvents());
       }
       bindContentEvents();
     }
@@ -2257,6 +2484,169 @@
       `;
     }
 
+    const METRIC_META = {
+      steps: { label: "Steps", unit: "", color: "#7AA2C4", agg: "sum" },
+      min: { label: "Minutes", unit: "m", color: "#86B89A", agg: "sum" },
+      cal: { label: "Calories", unit: "kcal", color: "#E6A98A", agg: "sum" },
+      dist: { label: "Distance", unit: "km", color: "#A89CC8", agg: "sum" },
+      hr: { label: "Avg HR", unit: "bpm", color: "#D47B7B", agg: "avg" },
+      weight: { label: "Weight", unit: "", color: "#D9B46A", agg: "last" }
+    };
+
+    function getMetricSeries(metricKey, range) {
+      const meta = METRIC_META[metricKey] || METRIC_META.steps;
+      const dates = [];
+      if (range === "month") {
+        const y = today.getFullYear();
+        const m = today.getMonth();
+        const maxD = today.getDate();
+        for (let d = 1; d <= maxD; d++) dates.push(dateKey(y, m, d));
+      } else {
+        const count = range === "14d" ? 14 : 30;
+        for (let i = count - 1; i >= 0; i--) {
+          const dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+          dates.push(dateKey(dt.getFullYear(), dt.getMonth(), dt.getDate()));
+        }
+      }
+
+      const values = dates.map((dk) => {
+        if (metricKey === "weight") {
+          const w = data.metrics?.weight?.[dk];
+          return w !== undefined && w !== null && w !== "" ? Number(w) : null;
+        }
+        let sum = 0, cnt = 0;
+        Object.values(data.logs || {}).forEach((habitLogs) => {
+          const arr = habitLogs?.[dk] || [];
+          arr.forEach((l) => {
+            const v = Number(l[metricKey] || 0);
+            if (v > 0) { sum += v; cnt++; }
+          });
+        });
+        if (cnt === 0) return null;
+        return meta.agg === "avg" ? Math.round(sum / cnt) : Math.round(sum * 10) / 10;
+      });
+      return { dates, values, meta };
+    }
+
+    function fmtMetricVal(v, metricKey) {
+      if (v === null || v === undefined) return "—";
+      if (metricKey === "steps") return Math.round(v).toLocaleString();
+      if (metricKey === "weight") return `${Number(v).toFixed(1)} ${data.settings?.weightUnit || "lb"}`;
+      if (metricKey === "dist") return `${Number(v).toFixed(1)} km`;
+      if (metricKey === "cal") return `${Math.round(v).toLocaleString()} kcal`;
+      if (metricKey === "min") return `${Math.round(v)}m`;
+      if (metricKey === "hr") return `${Math.round(v)} bpm`;
+      return String(v);
+    }
+
+    function fmtAxisVal(v, metricKey) {
+      if (metricKey === "steps" && v >= 1000) return `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k`;
+      if (metricKey === "dist" || metricKey === "weight") return Number(v).toFixed(1);
+      return Math.round(v).toString();
+    }
+
+    function renderHealthMetricChart() {
+      const mKey = METRIC_META[ui.chartMetric] ? ui.chartMetric : "steps";
+      const range = ["14d", "month", "30d"].includes(ui.chartRange) ? ui.chartRange : "month";
+      const { dates, values, meta } = getMetricSeries(mKey, range);
+      const pts = [];
+      values.forEach((v, i) => { if (v !== null) pts.push({ i, v, dk: dates[i] }); });
+
+      const chips = Object.entries(METRIC_META).map(([k, info]) =>
+        `<button type="button" class="metric-tab ${k === mKey ? "active" : ""}" style="--accent:${info.color};" data-chart-metric="${k}">${info.label}</button>`
+      ).join("");
+
+      const latest = pts.length ? pts[pts.length - 1].v : null;
+      const avg = pts.length ? pts.reduce((a, p) => a + p.v, 0) / pts.length : null;
+      const peak = pts.length ? Math.max(...pts.map((p) => p.v)) : null;
+
+      let svgHtml = "";
+      if (pts.length === 0) {
+        svgHtml = `<div style="text-align:center;padding:24px 10px;font-size:12px;color:var(--muted);">
+          No ${meta.label.toLowerCase()} entries in this range yet.${mKey === "weight" ? ` Tap <strong>+ Log</strong> above to start plotting.` : ` Log a workout or sync Google Health to plot your trend.`}
+        </div>`;
+      } else {
+        const W = 380, H = 175, padL = 42, padR = 14, padT = 14, padB = 28;
+        const innerW = W - padL - padR;
+        const innerH = H - padT - padB;
+        const rawMin = Math.min(...pts.map((p) => p.v));
+        const rawMax = Math.max(...pts.map((p) => p.v));
+        const span = Math.max(rawMax - rawMin, mKey === "weight" ? 2 : (mKey === "steps" ? 1000 : 10));
+        const yMin = mKey === "weight" ? Math.floor(rawMin - span * 0.25) : 0;
+        const yMax = Math.ceil(rawMax + span * 0.2);
+        const yRange = Math.max(yMax - yMin, 1);
+
+        const xOf = (idx) => dates.length <= 1 ? padL + innerW / 2 : padL + (idx / (dates.length - 1)) * innerW;
+        const yOf = (val) => padT + innerH - ((val - yMin) / yRange) * innerH;
+
+        const yMid = (yMin + yMax) / 2;
+        const gridY = [yMax, yMid, yMin].map((val) => {
+          const yy = yOf(val).toFixed(1);
+          return `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="rgba(99,99,107,0.28)" stroke-dasharray="3 3" />
+                  <text x="${padL - 6}" y="${(Number(yy) + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#A1A1AA">${fmtAxisVal(val, mKey)}</text>`;
+        }).join("");
+
+        const tickIdx = Array.from(new Set([0, Math.floor((dates.length - 1) / 2), dates.length - 1]));
+        const xTicks = tickIdx.map((idx) => {
+          const xx = xOf(idx).toFixed(1);
+          const dObj = parseDateKey(dates[idx]);
+          const lbl = `${MONTHS[dObj.getMonth()]} ${dObj.getDate()}`;
+          return `<text x="${xx}" y="${H - 8}" text-anchor="${idx === 0 ? "start" : (idx === dates.length - 1 ? "end" : "middle")}" font-size="9.5" fill="#A1A1AA">${lbl}</text>`;
+        }).join("");
+
+        const linePath = pts.map((p, idx) => `${idx === 0 ? "M" : "L"}${xOf(p.i).toFixed(1)},${yOf(p.v).toFixed(1)}`).join(" ");
+        const firstX = xOf(pts[0].i).toFixed(1);
+        const lastX = xOf(pts[pts.length - 1].i).toFixed(1);
+        const baseY = (padT + innerH).toFixed(1);
+        const areaPath = pts.length > 1 ? `${linePath} L${lastX},${baseY} L${firstX},${baseY} Z` : "";
+
+        const dotsSvg = pts.map((p) => {
+          const cx = xOf(p.i).toFixed(1);
+          const cy = yOf(p.v).toFixed(1);
+          return `<circle cx="${cx}" cy="${cy}" r="3.4" fill="#18181B" stroke="${meta.color}" stroke-width="2"><title>${p.dk}: ${fmtMetricVal(p.v, mKey)}</title></circle>`;
+        }).join("");
+
+        const gradId = `mGrad_${mKey}`;
+        svgHtml = `<div class="chart-svg-wrap">
+          <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${meta.label} trend chart">
+            <defs>
+              <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="${meta.color}" stop-opacity="0.34" />
+                <stop offset="100%" stop-color="${meta.color}" stop-opacity="0.02" />
+              </linearGradient>
+            </defs>
+            ${gridY}
+            <line x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" stroke="rgba(161,161,170,0.35)" />
+            ${areaPath ? `<path d="${areaPath}" fill="url(#${gradId})" />` : ""}
+            ${pts.length > 1 ? `<path d="${linePath}" fill="none" stroke="${meta.color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />` : ""}
+            ${dotsSvg}
+            ${xTicks}
+          </svg>
+        </div>`;
+      }
+
+      return `<div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">📈 Health & Metrics Trend</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${mKey === "weight" ? `<button type="button" class="pill-btn" id="openWeightModalBtn" style="padding:3px 9px;font-size:10px;border-color:rgba(217,180,106,0.5);color:var(--amber);">+ Log</button>` : ""}
+            <div class="chart-range-row">
+              <button type="button" class="range-pill ${range === "14d" ? "active" : ""}" data-chart-range="14d">14D</button>
+              <button type="button" class="range-pill ${range === "month" ? "active" : ""}" data-chart-range="month">${MONTHS[today.getMonth()]}</button>
+              <button type="button" class="range-pill ${range === "30d" ? "active" : ""}" data-chart-range="30d">30D</button>
+            </div>
+          </div>
+        </div>
+        <div class="metric-chip-row">${chips}</div>
+        <div class="chart-stats-strip">
+          <div class="chart-mini-stat"><span>Latest</span><strong style="color:${meta.color};">${fmtMetricVal(latest, mKey)}</strong></div>
+          <div class="chart-mini-stat"><span>Avg</span><strong>${fmtMetricVal(avg, mKey)}</strong></div>
+          <div class="chart-mini-stat"><span>Peak</span><strong>${fmtMetricVal(peak, mKey)}</strong></div>
+        </div>
+        ${svgHtml}
+      </div>`;
+    }
+
     function renderAnalyticsSection() {
       const habits = activeHabits();
       if (!habits.length) return "";
@@ -2386,6 +2776,7 @@
             <div class="stat-tile-sub">of ${habits.length} this month</div>
           </div>
         </div>
+        ${renderHealthMetricChart()}
         <button type="button" class="expand-stats-btn" id="toggleMoreStatsBtn">
           ${ui.showMoreStats ? "▴ Hide detailed stats" : "▾ More stats (bars & best day)"}
         </button>
@@ -2535,7 +2926,9 @@
         if (isSel) cls += " selected";
         if (isFuture && !isSel) cls += " future";
 
-        const dots = habits.map((h) => {
+        const dayEvents = (data.events || []).filter((ev) => ev.date === dk);
+        const evDots = dayEvents.slice(0, 2).map((ev) => `<span class="mini-dot event-mark" style="background:${ev.color || "#D9B46A"};" title="${escapeHtml(ev.title)}"></span>`).join("");
+        const dots = evDots + habits.map((h) => {
           const explicit = data.entries[h.id]?.[dk];
           if (explicit === "DONE") return `<span class="mini-dot" style="background:${h.color};"></span>`;
           if (explicit === "PARTIAL") return `<span class="mini-dot partial"></span>`;
@@ -2588,6 +2981,7 @@
         <div class="tabs" role="tablist">
           <button class="tab-btn active" data-cal-mode="month">Month</button>
           <button class="tab-btn" data-cal-mode="year">Year</button>
+          <button class="tab-btn" data-cal-mode="events">Events</button>
         </div>
         <div class="period-nav">
           <button class="nav-arrow" id="prevMonth" aria-label="Previous month">‹</button>
@@ -2607,6 +3001,7 @@
             </div>
           </div>
           ${inspectorRows || `<div style="font-size:12px;color:var(--muted);padding:8px 0;">No habits yet.</div>`}
+          ${renderDayEventsBlock(selDk)}
         </section>
         <div class="reflection-card">
           <div class="reflection-label">✍️ Note / Gratitude (${selDk})</div>
@@ -2658,6 +3053,7 @@
         <div class="tabs" role="tablist">
           <button class="tab-btn" data-cal-mode="month">Month</button>
           <button class="tab-btn active" data-cal-mode="year">Year</button>
+          <button class="tab-btn" data-cal-mode="events">Events</button>
         </div>
         <div class="period-nav">
           <button class="nav-arrow" id="prevYear" aria-label="Previous year">‹</button>
@@ -2671,6 +3067,74 @@
           <div class="season-pill"><strong>🍂 Autumn</strong>Sep–Nov</div>
         </div>
         ${cards}
+      `;
+    }
+
+    function renderDayEventsBlock(dk) {
+      const evs = (data.events || []).filter((e) => e.date === dk).sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+      const rows = evs.map((ev) => `
+        <div class="event-row" style="border-left-color:${ev.color || "#D9B46A"};">
+          <div style="min-width:0;flex:1;">
+            <div class="event-title">${escapeHtml(ev.title)}<span class="event-tag-badge" style="color:${ev.color || "#D9B46A"};border-color:${ev.color || "#D9B46A"}66;">${escapeHtml(ev.tag || "Event")}</span></div>
+            <div class="event-meta">${ev.time ? `${ev.time} · ` : ""}${ev.notes ? escapeHtml(ev.notes) : "One-off event (not in analytics)"}</div>
+          </div>
+          <button type="button" class="edit-btn" data-edit-event="${ev.id}" title="Edit event">✎</button>
+        </div>`).join("");
+
+      return `<div style="border-top:1px solid rgba(52,52,59,0.55);margin-top:10px;padding-top:10px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:var(--amber);">◆ One-off Events</span>
+          <button type="button" class="pill-btn" data-add-event-date="${dk}" style="padding:3px 9px;font-size:11px;border-color:rgba(217,180,106,0.45);color:var(--amber);">+ Event</button>
+        </div>
+        ${rows || `<div style="font-size:11px;color:var(--dim);">No events on this day.</div>`}
+      </div>`;
+    }
+
+    function renderCalendarEvents() {
+      const all = (data.events || []).slice().sort((a, b) => `${a.date} ${a.time || "99:99"}`.localeCompare(`${b.date} ${b.time || "99:99"}`));
+      const grouped = {};
+      all.forEach((ev) => {
+        const key = (ev.date || "").slice(0, 7) || "Other";
+        grouped[key] = grouped[key] || [];
+        grouped[key].push(ev);
+      });
+
+      const sections = Object.entries(grouped).map(([ym, list]) => {
+        let heading = ym;
+        if (/^\d{4}-\d{2}$/.test(ym)) {
+          const [y, m] = ym.split("-").map(Number);
+          heading = `${MONTHS_FULL[m - 1]} ${y}`;
+        }
+        const rows = list.map((ev) => `
+          <div class="event-row" style="border-left-color:${ev.color || "#D9B46A"};">
+            <div style="min-width:0;flex:1;">
+              <div class="event-title">${escapeHtml(ev.title)}<span class="event-tag-badge" style="color:${ev.color || "#D9B46A"};border-color:${ev.color || "#D9B46A"}66;">${escapeHtml(ev.tag || "Event")}</span></div>
+              <div class="event-meta">${formatNiceDate(ev.date)}${ev.time ? ` • ${ev.time}` : ""}${ev.notes ? ` — ${escapeHtml(ev.notes)}` : ""}</div>
+            </div>
+            <button type="button" class="edit-btn" data-edit-event="${ev.id}" title="Edit event">✎</button>
+          </div>`).join("");
+        return `<div class="section-head"><span class="section-title">${heading}</span><span style="font-size:11px;color:var(--dim);">${list.length} event${list.length > 1 ? "s" : ""}</span></div>
+          <section class="card" style="padding:10px;">${rows}</section>`;
+      }).join("");
+
+      return `
+        <div class="detail-nav">
+          <button type="button" class="back-btn" id="calBackToHabitsBtn">‹ Habits</button>
+          <button type="button" class="close-x-btn" id="calCloseBtn" aria-label="Back to Habits">✕</button>
+        </div>
+        <div class="tabs" role="tablist">
+          <button class="tab-btn" data-cal-mode="month">Month</button>
+          <button class="tab-btn" data-cal-mode="year">Year</button>
+          <button class="tab-btn active" data-cal-mode="events">Events</button>
+        </div>
+        <section class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <div style="font-family:var(--serif);font-size:17px;font-weight:600;color:var(--text);">One-Off Events</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">Shown on calendar as ◆ — never counted in habit analytics.</div>
+          </div>
+          <button type="button" class="pill-btn active" id="newEventTopBtn">+ Event</button>
+        </section>
+        ${sections || `<div class="card event-empty-note">No one-off events yet. Tap <strong>+ Event</strong> to add an appointment, birthday, trip, or note.</div>`}
       `;
     }
 
@@ -2689,7 +3153,130 @@
         ui.month = today.getMonth();
         ui.selectedCalDate = todayKey();
         haptic(8);
+        // One-Off Event Modal
+    let evModalTag = "Personal";
+    let evModalColor = "#D9B46A";
+
+    function renderEventModalControls() {
+      document.querySelectorAll("#eventTagChoice button").forEach((b) => {
+        b.classList.toggle("selected", b.dataset.evTag === evModalTag);
+      });
+      document.getElementById("eventColorSwatches").innerHTML = PALETTE.map((c) =>
+        `<div class="swatch ${c.hex === evModalColor ? "selected" : ""}" style="background:${c.hex}" data-ev-color="${c.hex}"></div>`
+      ).join("");
+      document.querySelectorAll("[data-ev-color]").forEach((s) => {
+        s.addEventListener("click", () => { evModalColor = s.dataset.evColor; renderEventModalControls(); });
+      });
+    }
+
+    function openEventModal(eventId = null, defaultDate = todayKey()) {
+      ui.editingEventId = eventId;
+      const existing = eventId ? (data.events || []).find((e) => e.id === eventId) : null;
+      document.getElementById("eventModalTitle").textContent = existing ? "Edit Event" : "New One-Off Event";
+      document.getElementById("eventTitleInput").value = existing ? existing.title : "";
+      document.getElementById("eventDateInput").value = existing ? existing.date : defaultDate;
+      document.getElementById("eventTimeInput").value = existing?.time || "";
+      document.getElementById("eventNotesInput").value = existing?.notes || "";
+      evModalTag = existing?.tag || "Personal";
+      evModalColor = existing?.color || "#D9B46A";
+      document.getElementById("deleteEventBtn").style.display = existing ? "block" : "none";
+      renderEventModalControls();
+      document.getElementById("eventModal").classList.add("open");
+    }
+
+    document.querySelectorAll("#eventTagChoice button").forEach((btn) => {
+      btn.addEventListener("click", () => { evModalTag = btn.dataset.evTag; renderEventModalControls(); });
+    });
+
+    document.getElementById("saveEventBtn")?.addEventListener("click", () => {
+      const title = document.getElementById("eventTitleInput").value.trim();
+      const date = document.getElementById("eventDateInput").value;
+      if (!title || !date) { showToast("Please enter an event title and date"); return; }
+      data.events = data.events || [];
+      const payload = {
+        title,
+        date,
+        time: document.getElementById("eventTimeInput").value || "",
+        tag: evModalTag,
+        color: evModalColor,
+        notes: document.getElementById("eventNotesInput").value.trim()
+      };
+      if (ui.editingEventId) {
+        const idx = data.events.findIndex((e) => e.id === ui.editingEventId);
+        if (idx >= 0) data.events[idx] = Object.assign({}, data.events[idx], payload);
+        showToast("Event updated");
+      } else {
+        data.events.push(Object.assign({ id: `ev_${Date.now()}` }, payload));
+        showToast("Event added to calendar");
+      }
+      ui.selectedCalDate = date;
+      saveData();
+      document.getElementById("eventModal").classList.remove("open");
+      render();
+    });
+
+    document.getElementById("deleteEventBtn")?.addEventListener("click", () => {
+      if (!ui.editingEventId) return;
+      data.events = (data.events || []).filter((e) => e.id !== ui.editingEventId);
+      saveData();
+      document.getElementById("eventModal").classList.remove("open");
+      showToast("Event removed");
+      render();
+    });
+
+    // Weight Log Modal
+    let modalWeightUnit = data.settings?.weightUnit || "lb";
+    function syncWeightUnitUI() {
+      document.getElementById("weightUnitLabel").textContent = `Weight (${modalWeightUnit})`;
+      document.querySelectorAll("#weightUnitChoice button").forEach((b) => {
+        b.classList.toggle("selected", b.dataset.wUnit === modalWeightUnit);
+      });
+    }
+    function openWeightModal(defaultDate = todayKey()) {
+      modalWeightUnit = data.settings?.weightUnit || "lb";
+      document.getElementById("weightDateInput").value = defaultDate;
+      const existing = data.metrics?.weight?.[defaultDate];
+      document.getElementById("weightValInput").value = existing !== undefined ? existing : "";
+      document.getElementById("deleteWeightBtn").style.display = existing !== undefined ? "block" : "none";
+      syncWeightUnitUI();
+      document.getElementById("weightModal").classList.add("open");
+    }
+    document.querySelectorAll("#weightUnitChoice button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        modalWeightUnit = btn.dataset.wUnit;
+        syncWeightUnitUI();
+      });
+    });
+    document.getElementById("weightDateInput")?.addEventListener("change", (e) => {
+      const existing = data.metrics?.weight?.[e.target.value];
+      document.getElementById("weightValInput").value = existing !== undefined ? existing : "";
+      document.getElementById("deleteWeightBtn").style.display = existing !== undefined ? "block" : "none";
+    });
+    document.getElementById("saveWeightBtn")?.addEventListener("click", () => {
+      const dk = document.getElementById("weightDateInput").value;
+      const val = parseFloat(document.getElementById("weightValInput").value);
+      if (!dk || isNaN(val) || val <= 0) { showToast("Enter a valid date and weight"); return; }
+      data.metrics = data.metrics || { weight: {} };
+      data.metrics.weight = data.metrics.weight || {};
+      data.metrics.weight[dk] = Math.round(val * 10) / 10;
+      data.settings.weightUnit = modalWeightUnit;
+      saveData();
+      document.getElementById("weightModal").classList.remove("open");
+      showToast(`Saved ${val.toFixed(1)} ${modalWeightUnit} for ${dk}`);
+      render();
+    });
+    document.getElementById("deleteWeightBtn")?.addEventListener("click", () => {
+      const dk = document.getElementById("weightDateInput").value;
+      if (data.metrics?.weight?.[dk] !== undefined) {
+        delete data.metrics.weight[dk];
+        saveData();
+        document.getElementById("weightModal").classList.remove("open");
+        showToast("Weight entry removed");
         render();
+      }
+    });
+
+    render();
       });
       document.getElementById("resetDayToTodayBtn")?.addEventListener("click", () => {
         ui.year = today.getFullYear();
@@ -2720,6 +3307,31 @@
       document.getElementById("toggleMoreStatsBtn")?.addEventListener("click", () => {
         ui.showMoreStats = !ui.showMoreStats;
         render();
+      });
+
+      document.querySelectorAll("[data-chart-metric]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          ui.chartMetric = btn.dataset.chartMetric;
+          render();
+        });
+      });
+      document.querySelectorAll("[data-chart-range]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          ui.chartRange = btn.dataset.chartRange;
+          render();
+        });
+      });
+      document.getElementById("openWeightModalBtn")?.addEventListener("click", () => {
+        openWeightModal(todayKey());
+      });
+      document.getElementById("newEventTopBtn")?.addEventListener("click", () => {
+        openEventModal(null, ui.selectedCalDate || todayKey());
+      });
+      document.querySelectorAll("[data-add-event-date]").forEach((btn) => {
+        btn.addEventListener("click", () => openEventModal(null, btn.dataset.addEventDate));
+      });
+      document.querySelectorAll("[data-edit-event]").forEach((btn) => {
+        btn.addEventListener("click", () => openEventModal(btn.dataset.editEvent));
       });
 
       document.querySelectorAll("[data-cal-mode]").forEach((btn) => {
