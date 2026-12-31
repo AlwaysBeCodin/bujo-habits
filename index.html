@@ -1681,6 +1681,50 @@
       padding: 20px 10px;
     }
 
+    /* Help & Guide Modal Cards */
+    .help-section {
+      background: rgba(24, 24, 29, 0.72);
+      border: 1px solid rgba(230, 169, 138, 0.16);
+      border-radius: 14px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+    }
+    .help-section h3 {
+      font-family: var(--serif);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--peach);
+      margin-bottom: 6px;
+    }
+    .help-section p, .help-section li {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .help-section ul {
+      padding-left: 16px;
+      margin: 4px 0 0;
+    }
+    .help-section li { margin-bottom: 4px; }
+    .help-section strong { color: var(--text); }
+    .help-key-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .help-key-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: rgba(24, 24, 27, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 5px 8px;
+    }
+
     .toast {
       position: fixed;
       bottom: calc(138px + var(--safe-bottom));
@@ -1732,6 +1776,7 @@
           </div>
           <div class="header-actions">
             <button class="pill-btn" id="reorderToggleBtn" title="Reorder or edit habits" style="background:rgba(24,24,27,0.68);backdrop-filter:blur(6px);">Edit</button>
+            <button class="icon-btn" id="helpBtn" title="Help & Guide" aria-label="Help and guide" style="background:rgba(24,24,27,0.68);backdrop-filter:blur(6px);font-weight:700;">?</button>
             <button class="icon-btn" id="backupBtn" title="Settings & Backup" style="background:rgba(24,24,27,0.68);backdrop-filter:blur(6px);">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"></circle>
@@ -1946,7 +1991,8 @@
       <div class="note-box">
         <strong>How Live Health & Drive Backup work:</strong> Each phone signs in with its own Google Account to sync Fitbit Edge / Air data via the Google Health API (<code>v4</code>) and back up privately to Google Drive.
       </div>
-      <button class="btn-secondary btn-danger" id="resetSampleBtn" style="margin-top:12px;">Reset to Sample Data</button>
+      <button class="btn-secondary" id="openHelpFromSettingsBtn" style="margin-top:12px;border-color:rgba(230,169,138,0.4);">? Open Help & App Guide</button>
+      <button class="btn-secondary" id="openHelpFromSettingsBtn" style="margin-top:8px;">Reset to Sample Data</button>
       <button class="btn-secondary" id="closeBackupBtn">Done</button>
     </div>
   </div>
@@ -2026,6 +2072,73 @@
       <button class="btn-primary" id="saveWeightBtn">Save Weight</button>
       <button class="btn-secondary btn-danger" id="deleteWeightBtn" style="display:none;">Remove Entry for Date</button>
       <button class="btn-secondary" data-close-modal="weightModal">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Help & Guide Modal -->
+  <div class="backdrop" id="helpModal">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2>Help & Guide</h2>
+        <button type="button" class="close-x-btn" data-close-modal="helpModal" aria-label="Close">✕</button>
+      </div>
+
+      <div class="help-section">
+        <h3>✨ Getting Started</h3>
+        <ul>
+          <li><strong>Habits tab:</strong> Check off daily habits with one tap, or tap any habit row to open its dedicated monthly calendar.</li>
+          <li><strong>Calendar tab:</strong> Switch between <strong>Month</strong> (unified dots + day breakdown), <strong>Year</strong> (12-month heatmaps), and <strong>Events</strong> (one-off items).</li>
+          <li><strong>Add or edit:</strong> Tap <strong>+</strong> to create a habit, or tap <strong>Edit</strong> in the header to reorder (drag or ↑/↓) and customize habits.</li>
+        </ul>
+      </div>
+
+      <div class="help-section">
+        <h3>🎨 Calendar Marks & Symbols</h3>
+        <div class="help-key-grid">
+          <div class="help-key-item"><span style="color:var(--sage);">●</span> Done</div>
+          <div class="help-key-item"><span style="color:var(--amber);">★</span> 5-day streak star</div>
+          <div class="help-key-item"><span style="color:var(--lavender);">❄</span> Monthly freeze (1/mo)</div>
+          <div class="help-key-item"><span style="color:var(--coral);">○</span> Missed day</div>
+          <div class="help-key-item"><span style="color:var(--dim);">—</span> Planned rest day</div>
+          <div class="help-key-item"><span style="color:var(--amber);">◆</span> One-off Event</div>
+        </div>
+        <p style="margin-top:7px;">Tap a <strong>Yes/No</strong> day cell to cycle through <em>Done → Missed → Rest → Partial → Freeze</em>. Rest &amp; Freeze days keep your streaks safe.</p>
+      </div>
+
+      <div class="help-section">
+        <h3>◆ One-Off Events</h3>
+        <p>Add appointments, birthdays, travel, or notes under <strong>Calendar → Events</strong> or directly from any day's breakdown panel (<strong>+ Event</strong>). Events are stored separately and <strong>never count toward habit streaks or analytics</strong>.</p>
+      </div>
+
+      <div class="help-section">
+        <h3>📈 Health &amp; Metrics Trends</h3>
+        <p>Under <strong>Habits → Analytics</strong>, plot <strong>Steps, Minutes, Calories, Distance, Avg HR,</strong> or <strong>Weight</strong> across <strong>14D</strong>, the current month, or <strong>30D</strong>. Tap <strong>+ Log</strong> on the Weight tab to record body weight in <code>lb</code> or <code>kg</code>.</p>
+      </div>
+
+      <div class="help-section">
+        <h3>🎀 Washi Tape &amp; Special-Day Logos</h3>
+        <ul>
+          <li><strong>Rotate washi styles:</strong> The header tape auto-rotates daily across 6 styles. <strong>Tap the washi strip</strong> anytime to cycle manually.</li>
+          <li><strong>Special-day logos:</strong> The logo adds festive badges &amp; particles on holidays automatically. Preview any theme inside <strong>Settings &amp; Backup → Special-Day Logo Theme</strong>.</li>
+          <li><strong>Habit art:</strong> Pick from 8 themes or leave on <strong>Auto</strong> when editing a habit.</li>
+        </ul>
+      </div>
+
+      <div class="help-section">
+        <h3>☁️ Google Sync &amp; Privacy</h3>
+        <p>Each phone signs in with its own Google Account and stores data privately in its browser and hidden Drive <code>appDataFolder</code>. Auto-backup &amp; Health auto-sync run while your Google session token is active (~1 hr after signing in). JSON/CSV exports are always available in <strong>Settings &amp; Backup</strong>.</p>
+      </div>
+
+      <div class="help-section">
+        <h3>📱 Install as a Phone App (PWA)</h3>
+        <ul>
+          <li><strong>Android (Chrome):</strong> Open the live HTTPS link → tap <strong>⋮</strong> → <strong>Install app</strong>.</li>
+          <li><strong>iPhone (Safari):</strong> Open the live HTTPS link → tap <strong>Share</strong> → <strong>Add to Home Screen</strong>.</li>
+        </ul>
+      </div>
+
+      <button class="btn-primary" data-close-modal="helpModal">Got it</button>
     </div>
   </div>
 
@@ -4363,6 +4476,16 @@
       __lastMastheadSeason = null;
       render();
       showToast(e.target.value === "auto" ? "Logo set to auto holiday mode" : "Special-day logo preview active!");
+    });
+
+    // Help & Guide Modal listeners
+    document.getElementById("helpBtn")?.addEventListener("click", () => {
+      document.getElementById("helpModal").classList.add("open");
+      haptic(8);
+    });
+    document.getElementById("openHelpFromSettingsBtn")?.addEventListener("click", () => {
+      document.getElementById("backupModal").classList.remove("open");
+      document.getElementById("helpModal").classList.add("open");
     });
   </script>
 </body>
