@@ -1,4 +1,4 @@
-const CACHE = "bujo-habits-v9";
+const CACHE = "bujo-habits-v10";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./config.js", "./google-sync.js"];
 
 self.addEventListener("install", (event) => {
